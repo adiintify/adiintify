@@ -1,0 +1,635 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { webcrypto } from "node:crypto";
+import worker from "../worker.js";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+
+const HTML_FILES = [
+  "index.html",
+  "404.html",
+  "inspect/index.html",
+  "jwt/index.html",
+  "csp/index.html",
+  "cidr/index.html",
+  "encode/index.html",
+  "password_generator/index.html",
+  "bot/index.html",
+];
+
+const JS_FILES = [
+  "app.js",
+  "worker.js",
+  "inspect/script.js",
+  "jwt/script.js",
+  "csp/script.js",
+  "cidr/script.js",
+  "encode/script.js",
+  "password_generator/script.js",
+  "bot/scc.js",
+];
+
+const CSS_FILES = [
+  "styles.css",
+  "tool.css",
+  "fonts.css",
+  "password_generator/style.css",
+  "bot/sty.css",
+];
+
+function readRepoFile(rel) {
+  return fs.readFileSync(path.join(ROOT, rel), "utf8");
+}
+
+function makeCfRequest(url, options = {}) {
+  const req = new Request(url, options);
+  Object.defineProperty(req, "cf", {
+    value: {
+      asn: 13335,
+      asOrganization: "Cloudflare, Inc.",
+      city: "Bengaluru",
+      region: "Karnataka",
+      country: "IN",
+      timezone: "Asia/Kolkata",
+      colo: "BLR",
+      httpProtocol: "HTTP/3",
+      tlsVersion: "TLSv1.3",
+      tlsCipher: "AEAD-AES128-GCM-SHA256",
+    },
+    configurable: true,
+  });
+  return req;
+}
+
+const mockEnv = {
+  ASSETS: {
+    fetch: async (req) => new Response(`ASSET:${new URL(req.url).pathname}`, { status: 200 }),
+  },
+};
+
+// =========================================================
+// 1. Worker API Tests
+// =========================================================
+test("worker: GET /api/whoami returns edge telemetry and strict headers", async () => {
+  const req = makeCfRequest("https://adiintify.com/api/whoami", {
+    headers: { "cf-connecting-ip": "203.0.113.7" },
+  });
+  const res = await worker.fetch(req, mockEnv);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-store, private");
+  assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+  assert.match(res.headers.get("content-security-policy") || "", /default-src 'none'/);
+
+  const body = await res.json();
+  assert.equal(body.ip, "203.0.113.7");
+  assert.equal(body.asn, "AS13335");
+  assert.equal(body.city, "Bengaluru");
+  assert.equal(body.colo, "BLR");
+  assert.equal(body.tlsVersion, "TLSv1.3");
+});
+
+test("worker: HEAD /api/whoami returns empty body and POST returns 405", async () => {
+  const headRes = await worker.fetch(makeCfRequest("https://adiintify.com/api/whoami", { method: "HEAD" }), mockEnv);
+  assert.equal(headRes.status, 200);
+  assert.equal(await headRes.text(), "");
+
+  const postRes = await worker.fetch(makeCfRequest("https://adiintify.com/api/whoami", { method: "POST" }), mockEnv);
+  assert.equal(postRes.status, 405);
+  assert.equal(postRes.headers.get("allow"), "GET, HEAD");
+});
+
+test("worker: /api/inspect echoes repeated query params and redacts sensitive headers", async () => {
+  const req = makeCfRequest("https://adiintify.com/api/inspect?tag=sec&tag=cloud&ok=1", {
+    method: "POST",
+    headers: {
+      "cf-connecting-ip": "198.51.100.5",
+      authorization: "Bearer secret-token",
+      cookie: "session=supersecret",
+      "x-custom-test": "hello",
+    },
+    body: JSON.stringify({ hello: "world" }),
+  });
+  const res = await worker.fetch(req, mockEnv);
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.method, "POST");
+  assert.deepEqual(data.query.tag, ["sec", "cloud"]);
+  assert.equal(data.query.ok, "1");
+  assert.equal(data.headers.authorization, "[redacted]");
+  assert.equal(data.headers.cookie, "[redacted]");
+  assert.equal(data.headers["x-custom-test"], "hello");
+  assert.ok(data.redactedHeaders.includes("authorization"));
+  assert.ok(data.redactedHeaders.includes("cookie"));
+  assert.equal(data.bodyTruncated, false);
+});
+
+test("worker: /api/inspect truncates bodies over 16KB", async () => {
+  const bigBody = "A".repeat(20000);
+  const req = makeCfRequest("https://adiintify.com/api/inspect", {
+    method: "POST",
+    body: bigBody,
+  });
+  const res = await worker.fetch(req, mockEnv);
+  const data = await res.json();
+  assert.equal(data.bodyTruncated, true);
+  assert.equal(data.body.length, 16384);
+});
+
+test("worker: /api/headers and /api/uuid work properly", async () => {
+  const hRes = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/headers", {
+      headers: { cookie: "a=b", "x-ok": "yes" },
+    }),
+    mockEnv
+  );
+  const hData = await hRes.json();
+  assert.equal(hData.headers.cookie, "[redacted]");
+  assert.equal(hData.headers["x-ok"], "yes");
+
+  const uRes = await worker.fetch(makeCfRequest("https://adiintify.com/api/uuid"), mockEnv);
+  const uData = await uRes.json();
+  assert.match(uData.uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+});
+
+test("worker: /api/status handles valid, bodyless, and invalid status codes", async () => {
+  for (const code of [200, 403, 429, 500]) {
+    const r = await worker.fetch(makeCfRequest(`https://adiintify.com/api/status/${code}`), mockEnv);
+    assert.equal(r.status, code);
+  }
+  for (const code of [204, 205, 304]) {
+    const r = await worker.fetch(makeCfRequest(`https://adiintify.com/api/status/${code}`), mockEnv);
+    assert.equal(r.status, code);
+    assert.equal(await r.text(), "");
+  }
+  for (const bad of ["101", "999", "abc", "2000"]) {
+    const r = await worker.fetch(makeCfRequest(`https://adiintify.com/api/status/${bad}`), mockEnv);
+    assert.equal(r.status, 400);
+  }
+});
+
+test("worker: delegates non-API requests to ASSETS binding", async () => {
+  const res = await worker.fetch(makeCfRequest("https://adiintify.com/styles.css"), mockEnv);
+  assert.equal(await res.text(), "ASSET:/styles.css");
+});
+
+// =========================================================
+// 2. Security, Style & Asset Integrity Tests
+// =========================================================
+test("hygiene: zero em dashes, zero inline handlers/styles, zero external fonts, zero innerHTML code", () => {
+  const allFiles = [...HTML_FILES, ...JS_FILES, ...CSS_FILES, "_headers", "README.md", "bot/README.md"];
+  for (const rel of allFiles) {
+    const content = readRepoFile(rel);
+    assert.doesNotMatch(content, /—|&mdash;/, `${rel} contains an em dash`);
+    assert.doesNotMatch(content, /googleapis|gstatic/i, `${rel} references external Google Fonts`);
+  }
+
+  for (const rel of HTML_FILES) {
+    const html = readRepoFile(rel);
+    assert.doesNotMatch(html, /\bonclick=/i, `${rel} contains inline onclick`);
+    assert.doesNotMatch(html, /\sstyle=/i, `${rel} contains inline style attribute`);
+    const blankLinks = html.match(/<a\b[^>]*target="_blank"[^>]*>/gi) || [];
+    for (const tag of blankLinks) {
+      assert.match(tag, /rel="noopener noreferrer"/, `${rel} missing rel=noopener noreferrer on: ${tag}`);
+    }
+  }
+
+  for (const rel of JS_FILES) {
+    const js = readRepoFile(rel);
+    assert.doesNotMatch(js, /\.innerHTML\s*=/, `${rel} assigns to innerHTML`);
+    assert.doesNotMatch(js, /document\.write\s*\(/, `${rel} uses document.write`);
+  }
+});
+
+test("security headers: strict CSP, self-only fonts/styles, connect-src none on offline tools", () => {
+  const headers = readRepoFile("_headers");
+  assert.doesNotMatch(headers, /unsafe-inline|unsafe-eval|interest-cohort/);
+  assert.doesNotMatch(headers, /googleapis|gstatic/);
+
+  for (const route of ["/password_generator/*", "/jwt/*", "/csp/*", "/cidr/*", "/encode/*"]) {
+    const sectionRe = new RegExp(`${route.replace(/[/*]/g, "\\$&")}[\\s\\S]*?connect-src 'none'`);
+    assert.match(headers, sectionRe, `Missing connect-src 'none' for ${route}`);
+  }
+});
+
+test("assetsignore: hides internal files and tests", () => {
+  const ignore = readRepoFile(".assetsignore").split(/\r?\n/).map((s) => s.trim());
+  for (const entry of [".git", ".github", "wrangler.jsonc", "worker.js", "README.md", "PP.png", "tests"]) {
+    assert.ok(ignore.includes(entry), `.assetsignore missing ${entry}`);
+  }
+});
+
+test("wrangler.jsonc: valid config with existing entry point and assets directory", () => {
+  const cfg = JSON.parse(readRepoFile("wrangler.jsonc"));
+  assert.equal(cfg.name, "adiintify");
+  assert.ok(fs.existsSync(path.join(ROOT, cfg.main)), "worker entry missing");
+  assert.equal(cfg.assets.not_found_handling, "404-page");
+});
+
+test("internal links & assets: every local href/src resolves on disk", () => {
+  for (const rel of HTML_FILES) {
+    const html = readRepoFile(rel);
+    const dir = path.dirname(path.join(ROOT, rel));
+    const matches = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
+
+    for (const ref of matches) {
+      if (/^(https?:|mailto:|#)/i.test(ref)) continue;
+      const clean = ref.split("#")[0].split("?")[0];
+      if (!clean) continue;
+
+      const resolved = clean.startsWith("/")
+        ? path.join(ROOT, clean.slice(1))
+        : path.join(dir, clean);
+
+      const exists =
+        fs.existsSync(resolved) &&
+        (fs.statSync(resolved).isFile() || fs.existsSync(path.join(resolved, "index.html")));
+      assert.ok(exists, `${rel}: broken local reference "${ref}" -> ${resolved}`);
+    }
+  }
+});
+
+test("sitemap.xml: every URL corresponds to an existing page", () => {
+  const xml = readRepoFile("sitemap.xml");
+  const locs = [...xml.matchAll(/<loc>https:\/\/adiintify\.com(\/[^<]*)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(locs.length >= 8, "Expected all tool pages in sitemap.xml");
+  for (const loc of locs) {
+    const target = loc === "/" ? path.join(ROOT, "index.html") : path.join(ROOT, loc.slice(1), "index.html");
+    assert.ok(fs.existsSync(target), `Sitemap URL missing on disk: ${loc}`);
+  }
+});
+
+test("index.html: JSON-LD valid and nav sections match data-spy ids", () => {
+  const html = readRepoFile("index.html");
+  const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ldMatch, "Missing JSON-LD");
+  const ld = JSON.parse(ldMatch[1]);
+  assert.equal(ld["@type"], "Person");
+  assert.equal(ld.name, "Aditya Nama");
+
+  const spyIds = new Set([...html.matchAll(/id="([^"]+)"\s+data-spy/g)].map((m) => m[1]));
+  const navTargets = [...html.matchAll(/data-section="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(navTargets.length > 0);
+  for (const id of navTargets) {
+    assert.ok(spyIds.has(id), `Nav links to missing data-spy section #${id}`);
+  }
+});
+
+test("bot: every data-topic button maps to a handled alias or switch case", () => {
+  const botHtml = readRepoFile("bot/index.html");
+  const botJs = readRepoFile("bot/scc.js");
+  const topics = [...botHtml.matchAll(/data-topic="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(topics.length >= 10);
+  for (const topic of topics) {
+    const handled = botJs.includes(`case "${topic}"`) || botJs.includes(`"${topic}"`) || botJs.includes(`${topic.toLowerCase()}:`);
+    assert.ok(handled, `Bot button topic "${topic}" not handled in bot/scc.js`);
+  }
+});
+
+// =========================================================
+// 3. Tool Logic & Edge-Case Tests
+// =========================================================
+test("password_generator: uses CSPRNG only and has 256 unique words", () => {
+  const js = readRepoFile("password_generator/script.js");
+  assert.doesNotMatch(js, /Math\.random\s*\(/);
+  assert.match(js, /getRandomValues/);
+
+  const match = js.match(/const WORD_LIST = \[([\s\S]*?)\];/);
+  assert.ok(match);
+  const words = match[1].match(/"[a-z]+"/g) || [];
+  assert.equal(words.length, 256);
+  assert.equal(new Set(words).size, 256);
+});
+
+test("csp tool: hardened _headers scores A+ and weak sample scores poorly", () => {
+  const headersSample = readRepoFile("_headers")
+    .split(/\r?\n/)
+    .slice(1, 10)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join("\n");
+
+  const elements = new Map();
+  const makeEl = (id) => {
+    const el = {
+      id,
+      value: "",
+      textContent: "",
+      className: "",
+      checked: true,
+      children: [],
+      listeners: {},
+      classList: {
+        toggle() {},
+      },
+      setAttribute() {},
+      appendChild(c) { this.children.push(c); },
+      addEventListener(evt, fn) { this.listeners[evt] = fn; },
+    };
+    elements.set(id, el);
+    return el;
+  };
+  [
+    "tabAudit", "tabBuild", "panelAudit", "panelBuild", "headersInput",
+    "loadSampleGood", "loadSampleWeak", "gradeBox", "auditFindings",
+    "formatSelect", "configOutput", "copyConfigBtn",
+    "optDefaultNone", "optScriptSelf", "optStyleSelf", "optFontSelf",
+    "optImgSelfData", "optConnectNone", "optFrameNone", "optUpgradeHttps",
+    "optHsts", "optCoopCorp",
+  ].forEach(makeEl);
+  elements.get("formatSelect").value = "cloudflare";
+
+  const ctx = vm.createContext({
+    document: {
+      getElementById: (id) => elements.get(id) || makeEl(id),
+      createElement: () => makeEl("tmp"),
+    },
+    navigator: { clipboard: { writeText: async () => {} } },
+    window: { setTimeout },
+    console,
+  });
+
+  vm.runInContext(readRepoFile("csp/script.js"), ctx);
+
+  // Test our real _headers
+  elements.get("headersInput").value = headersSample;
+  elements.get("headersInput").listeners.input();
+  assert.equal(elements.get("gradeBox").textContent, "A+");
+
+  // Test weak sample
+  elements.get("loadSampleWeak").listeners.click();
+  assert.match(elements.get("gradeBox").textContent, /^[DF]$/);
+});
+
+test("cidr tool: accurate calculations for /24, /31, /32, and /0", () => {
+  const elements = new Map();
+  const makeEl = (id) => {
+    const el = {
+      id,
+      value: "10.0.1.0/24",
+      textContent: "",
+      className: "",
+      listeners: {},
+      getAttribute(k) { return this[k]; },
+      addEventListener(evt, fn) { this.listeners[evt] = fn; },
+    };
+    elements.set(id, el);
+    return el;
+  };
+  [
+    "cidrInput", "cidrNotice", "outNetwork", "outBroadcast", "outMask",
+    "outWildcard", "outTotal", "outScope", "outFirst", "outLast", "outUsable",
+    "aws0", "aws1", "aws2", "aws3", "awsB", "awsUsable", "outBinary",
+  ].forEach(makeEl);
+
+  const ctx = vm.createContext({
+    document: {
+      getElementById: (id) => elements.get(id) || makeEl(id),
+      querySelectorAll: () => [],
+    },
+    console,
+  });
+  vm.runInContext(readRepoFile("cidr/script.js"), ctx);
+
+  assert.equal(elements.get("outNetwork").textContent, "10.0.1.0/24");
+  assert.equal(elements.get("outBroadcast").textContent, "10.0.1.255");
+  assert.equal(elements.get("outUsable").textContent, "254");
+  assert.equal(elements.get("awsUsable").textContent, "251");
+  assert.equal(elements.get("outScope").textContent, "Private (RFC1918)");
+
+  // /32
+  elements.get("cidrInput").value = "192.168.1.5/32";
+  elements.get("cidrInput").listeners.input();
+  assert.equal(elements.get("outUsable").textContent, "1");
+  assert.match(elements.get("awsUsable").textContent, /N\/A/);
+
+  // /31 RFC3021
+  elements.get("cidrInput").value = "10.0.0.0/31";
+  elements.get("cidrInput").listeners.input();
+  assert.match(elements.get("outUsable").textContent, /^2/);
+
+  // /0 overflow edge case
+  elements.get("cidrInput").value = "0.0.0.0/0";
+  elements.get("cidrInput").listeners.input();
+  assert.equal(elements.get("outMask").textContent, "0.0.0.0");
+  assert.equal(elements.get("outBroadcast").textContent, "255.255.255.255");
+
+  // Invalid CIDR
+  elements.get("cidrInput").value = "999.0.0.1/24";
+  elements.get("cidrInput").listeners.input();
+  assert.match(elements.get("cidrNotice").textContent, /Octets/);
+});
+
+test("jwt tool: decodes valid token and catches alg:none + sensitive keys", () => {
+  const elements = new Map();
+  const makeEl = (id) => {
+    const el = {
+      id,
+      value: "",
+      textContent: "",
+      className: "",
+      children: [],
+      listeners: {},
+      appendChild(c) { this.children.push(c); },
+      addEventListener(evt, fn) { this.listeners[evt] = fn; },
+    };
+    elements.set(id, el);
+    return el;
+  };
+  [
+    "jwtInput", "sampleBtn", "clearBtn", "jwtNotice", "headerOut", "payloadOut",
+    "metaAlg", "metaIat", "metaNbf", "metaExp", "metaSig", "findingsList",
+  ].forEach(makeEl);
+
+  const ctx = vm.createContext({
+    document: {
+      getElementById: (id) => elements.get(id) || makeEl(id),
+      createElement: () => makeEl("tmp"),
+    },
+    TextDecoder,
+    atob,
+    btoa,
+    Date,
+    console,
+  });
+  vm.runInContext(readRepoFile("jwt/script.js"), ctx);
+
+  // Trigger sample JWT
+  elements.get("sampleBtn").listeners.click();
+  assert.equal(elements.get("metaAlg").textContent, "HS256");
+  const allFindings = elements.get("findingsList").children.map((r) => r.children[1]?.textContent || "").join("\n");
+  assert.match(allFindings, /Symmetric algorithm/);
+  assert.match(allFindings, /sensitive keys/i);
+
+  // Test alg:none + missing exp
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  elements.get("jwtInput").value = `${enc({ alg: "none", typ: "JWT" })}.${enc({ sub: "alice" })}.`;
+  elements.get("jwtInput").listeners.input();
+  const noneFindings = elements.get("findingsList").children.map((r) => r.children[1]?.textContent || "").join("\n");
+  assert.match(noneFindings, /'none'/);
+  assert.match(noneFindings, /Missing 'exp'/);
+});
+
+test("encode tool: UTF-8 round-trip for Base64, Base64URL, URL, Hex, HTML, and SHA-256", async () => {
+  const elements = new Map();
+  const makeEl = (id) => {
+    const el = {
+      id,
+      value: "",
+      textContent: "",
+      className: "",
+      listeners: {},
+      classList: { toggle() {} },
+      setAttribute() {},
+      addEventListener(evt, fn) { this.listeners[evt] = fn; },
+    };
+    elements.set(id, el);
+    return el;
+  };
+  [
+    "tabEncode", "tabHash", "panelEncode", "panelHash", "codecSelect",
+    "encodeIn", "encodeOut", "encodeBtn", "decodeBtn", "copyEncodeBtn",
+    "swapBtn", "encodeNotice", "hashIn", "hmacKey", "outSha1", "outSha256",
+    "outSha384", "outSha512", "lbl1", "lbl2", "lbl3", "lbl4", "hashNotice",
+  ].forEach(makeEl);
+
+  const ctx = vm.createContext({
+    document: { getElementById: (id) => elements.get(id) || makeEl(id) },
+    navigator: { clipboard: { writeText: async () => {} } },
+    TextEncoder,
+    TextDecoder,
+    crypto: webcrypto,
+    window: { crypto: webcrypto, setTimeout },
+    atob,
+    btoa,
+    console,
+  });
+  vm.runInContext(readRepoFile("encode/script.js"), ctx);
+
+  const sample = `Hello <script>"'& security 🔒`;
+  for (const codec of ["base64", "base64url", "url", "hex", "html"]) {
+    elements.get("codecSelect").value = codec;
+    elements.get("encodeIn").value = sample;
+    elements.get("encodeBtn").listeners.click();
+    const encoded = elements.get("encodeOut").value;
+    assert.ok(encoded.length > 0 && encoded !== sample, `${codec} should encode`);
+    elements.get("encodeIn").value = encoded;
+    elements.get("decodeBtn").listeners.click();
+    assert.equal(elements.get("encodeOut").value, sample, `${codec} failed round-trip`);
+  }
+
+  // Known SHA-256 vector for "abc"
+  elements.get("hashIn").value = "abc";
+  await elements.get("hashIn").listeners.input();
+  assert.equal(
+    elements.get("outSha256").textContent,
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+  );
+
+  // Double-entity decode safety (&amp;lt; must become &lt;, not <)
+  elements.get("codecSelect").value = "html";
+  elements.get("encodeIn").value = "&amp;lt;";
+  elements.get("decodeBtn").listeners.click();
+  assert.equal(elements.get("encodeOut").value, "&lt;");
+});
+
+test("password_generator runtime: generates strong passwords, honors no-repeat, restores custom toggles", () => {
+  const elements = new Map();
+  const makeEl = (id, init = {}) => {
+    const el = {
+      id,
+      value: "",
+      textContent: "",
+      checked: false,
+      disabled: false,
+      listeners: {},
+      classList: {
+        classes: new Set(),
+        add(c) { this.classes.add(c); },
+        toggle(c, f) { f ? this.classes.add(c) : this.classes.delete(c); },
+      },
+      setAttribute() {},
+      addEventListener(evt, fn) { this.listeners[evt] = fn; },
+      ...init,
+    };
+    elements.set(id, el);
+    return el;
+  };
+  makeEl("lengthSlider", { value: "20" });
+  makeEl("lengthValue", { textContent: "20" });
+  makeEl("includeUppercase", { checked: true });
+  makeEl("includeLowercase", { checked: true });
+  makeEl("includeNumbers", { checked: true });
+  makeEl("includeSymbols", { checked: true });
+  makeEl("includeSpaces", { checked: false });
+  makeEl("requireEachType", { checked: true });
+  makeEl("excludeSimilarCharacters", { checked: false });
+  makeEl("excludeAmbiguousCharacters", { checked: false });
+  makeEl("noRepeatCharacters", { checked: false });
+  makeEl("customCharacterSet", { value: "" });
+  makeEl("wordCountSlider", { value: "5" });
+  makeEl("wordCountValue", { textContent: "5" });
+  makeEl("separatorSelect", { value: "-" });
+  makeEl("capitalizeWords", { checked: true });
+  makeEl("includeNumberWord", { checked: false });
+  [
+    "passwordDisplay", "copyBtn", "regenBtn", "resetBtn", "passwordGeneratorForm",
+    "modePasswordBtn", "modePassphraseBtn", "passwordOptions", "passphraseOptions",
+    "strengthFill", "strengthLabel", "entropyValue", "statusNotice",
+  ].forEach((id) => makeEl(id));
+
+  const ctx = vm.createContext({
+    document: { getElementById: (id) => elements.get(id) || makeEl(id) },
+    window: { crypto: webcrypto, setTimeout },
+    navigator: { clipboard: { writeText: async () => {} } },
+    console,
+  });
+  vm.runInContext(readRepoFile("password_generator/script.js"), ctx);
+
+  const pwd = elements.get("passwordDisplay").textContent;
+  assert.equal(pwd.length, 20);
+  assert.match(pwd, /[A-Z]/);
+  assert.match(pwd, /[a-z]/);
+  assert.match(pwd, /[0-9]/);
+  assert.match(pwd, /[^A-Za-z0-9]/);
+  assert.equal(elements.get("strengthLabel").textContent, "Very strong");
+
+  // No-repeat check
+  elements.get("noRepeatCharacters").checked = true;
+  elements.get("lengthSlider").value = "32";
+  elements.get("lengthSlider").listeners.input();
+  const nr = elements.get("passwordDisplay").textContent;
+  assert.equal(nr.length, 32);
+  assert.equal(new Set(nr).size, 32);
+
+  // Custom charset disable & restore
+  elements.get("includeNumbers").checked = false;
+  elements.get("customCharacterSet").value = "abc";
+  elements.get("customCharacterSet").listeners.input();
+  assert.equal(elements.get("includeUppercase").disabled, true);
+  elements.get("customCharacterSet").value = "";
+  elements.get("customCharacterSet").listeners.input();
+  assert.equal(elements.get("includeUppercase").disabled, false);
+  assert.equal(elements.get("includeUppercase").checked, true);
+  assert.equal(elements.get("includeNumbers").checked, false);
+
+  // Passphrase mode (5 words x 8 bits = 40 bits)
+  elements.get("modePassphraseBtn").listeners.click();
+  const phrase = elements.get("passwordDisplay").textContent;
+  assert.equal(phrase.split("-").length, 5);
+  assert.equal(elements.get("entropyValue").textContent, "40 bits");
+});
+
+test("worker: HEAD on /api/inspect, /api/headers, /api/status return empty bodies", async () => {
+  for (const url of [
+    "https://adiintify.com/api/inspect",
+    "https://adiintify.com/api/headers",
+    "https://adiintify.com/api/status/403",
+  ]) {
+    const res = await worker.fetch(makeCfRequest(url, { method: "HEAD" }), mockEnv);
+    assert.equal(await res.text(), "", `HEAD ${url} should have empty body`);
+  }
+});

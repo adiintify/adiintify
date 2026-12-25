@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Press Start 2P";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/press-start-2p-latin.woff2") format("woff2");
+}
+
 :root {
   --main-color: #22e57c;
   --accent-color: #e59724;

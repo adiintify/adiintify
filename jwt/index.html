@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Offline JWT Decoder &amp; Auditor | adiintify</title>
+  <meta name="description" content="100% offline JWT decoder and security auditor. Enforces connect-src 'none' so tokens never leave your browser." />
+  <meta name="theme-color" content="#0a0c10" />
+  <link rel="canonical" href="https://adiintify.com/jwt/" />
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="stylesheet" href="/fonts.css?v=2" />
+  <link rel="stylesheet" href="/tool.css?v=1" />
+  <script src="script.js?v=1" defer></script>
+</head>
+
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="back-link" href="/">&larr; adiintify.com</a>
+      <span class="badge">Offline · connect-src 'none'</span>
+    </header>
+
+    <div class="page-head">
+      <h1>Offline JWT Decoder &amp; Auditor</h1>
+      <p>Decode and inspect JWT headers, claims, expiration, and common security pitfalls 100% locally. This page cannot make network requests.</p>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Token Input</h2>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" id="sampleBtn">Load sample JWT</button>
+          <button type="button" class="btn btn-sm" id="clearBtn">Clear</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="jwtInput">Paste JWT (header.payload.signature)</label>
+        <textarea id="jwtInput" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..." spellcheck="false" autocomplete="off"></textarea>
+      </div>
+      <p class="notice" id="jwtNotice"></p>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head">
+          <h2>Header</h2>
+        </div>
+        <pre class="code-box" id="headerOut">{}</pre>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Payload</h2>
+        </div>
+        <pre class="code-box" id="payloadOut">{}</pre>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Timestamps &amp; Signature</h2>
+      </div>
+      <dl class="kv-list" id="claimsMeta">
+        <div class="kv-row"><dt>Algorithm</dt><dd id="metaAlg">-</dd></div>
+        <div class="kv-row"><dt>Issued At (iat)</dt><dd id="metaIat">-</dd></div>
+        <div class="kv-row"><dt>Not Before (nbf)</dt><dd id="metaNbf">-</dd></div>
+        <div class="kv-row"><dt>Expires (exp)</dt><dd id="metaExp">-</dd></div>
+        <div class="kv-row"><dt>Signature Bytes</dt><dd id="metaSig">-</dd></div>
+      </dl>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Security Audit Findings</h2>
+      </div>
+      <div id="findingsList">
+        <p class="notice">Paste a JWT above to run offline security checks. Note: decoding does not verify the cryptographic signature.</p>
+      </div>
+    </section>
+
+    <footer class="tool-footer">
+      <a href="/inspect/">HTTP Inspector</a>
+      <a href="/csp/">CSP Builder</a>
+      <a href="/cidr/">CIDR Calculator</a>
+      <a href="/encode/">Hash &amp; Encode</a>
+      <a href="/password_generator/">Password Generator</a>
+    </footer>
+  </div>
+</body>
+
+</html>

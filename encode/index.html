@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hash &amp; Encoding Workbench | adiintify</title>
+  <meta name="description" content="Offline Base64, Base64URL, URL, Hex, HTML entity encoder/decoder and Web Crypto SHA-256 / SHA-512 / HMAC workbench." />
+  <meta name="theme-color" content="#0a0c10" />
+  <link rel="canonical" href="https://adiintify.com/encode/" />
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="stylesheet" href="/fonts.css?v=2" />
+  <link rel="stylesheet" href="/tool.css?v=1" />
+  <script src="script.js?v=1" defer></script>
+</head>
+
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="back-link" href="/">&larr; adiintify.com</a>
+      <span class="badge">Offline · connect-src 'none'</span>
+    </header>
+
+    <div class="page-head">
+      <h1>Hash &amp; Encoding Workbench</h1>
+      <p>Encode/decode strings safely (UTF-8 aware) and compute Web Crypto digests or HMACs locally. Nothing leaves your browser.</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Workbench mode">
+      <button type="button" class="tab active" id="tabEncode" role="tab" aria-selected="true">Encode / Decode</button>
+      <button type="button" class="tab" id="tabHash" role="tab" aria-selected="false">Hash &amp; HMAC</button>
+    </div>
+
+    <!-- Encode Panel -->
+    <div id="panelEncode">
+      <section class="card">
+        <div class="card-head">
+          <h2>Transform</h2>
+          <div class="btn-row">
+            <select id="codecSelect" aria-label="Encoding format">
+              <option value="base64" selected>Base64</option>
+              <option value="base64url">Base64URL</option>
+              <option value="url">URL Component</option>
+              <option value="hex">Hex</option>
+              <option value="html">HTML Entities</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" id="encodeBtn">Encode &rarr;</button>
+            <button type="button" class="btn btn-sm" id="decodeBtn">Decode &rarr;</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="encodeIn">Input</label>
+            <textarea id="encodeIn" placeholder="Type or paste text here..." spellcheck="false"></textarea>
+          </div>
+          <div class="field">
+            <label for="encodeOut">Output</label>
+            <textarea id="encodeOut" readonly spellcheck="false"></textarea>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" id="copyEncodeBtn">Copy output</button>
+          <button type="button" class="btn btn-sm" id="swapBtn">Swap</button>
+          <p class="notice" id="encodeNotice"></p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Hash Panel -->
+    <div id="panelHash" class="hidden">
+      <section class="card">
+        <div class="card-head">
+          <h2>Digest Input</h2>
+        </div>
+        <div class="field">
+          <label for="hashIn">Message</label>
+          <textarea id="hashIn" placeholder="Enter message to hash..." spellcheck="false"></textarea>
+        </div>
+        <div class="field">
+          <label for="hmacKey">Optional HMAC secret key (leave blank for plain hashes)</label>
+          <input type="text" id="hmacKey" placeholder="Optional secret key..." spellcheck="false" autocomplete="off" />
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Computed Digests (Web Crypto API)</h2>
+        </div>
+        <dl class="kv-list">
+          <div class="kv-row"><dt id="lbl1">SHA-1</dt><dd id="outSha1">-</dd></div>
+          <div class="kv-row"><dt id="lbl2">SHA-256</dt><dd id="outSha256">-</dd></div>
+          <div class="kv-row"><dt id="lbl3">SHA-384</dt><dd id="outSha384">-</dd></div>
+          <div class="kv-row"><dt id="lbl4">SHA-512</dt><dd id="outSha512">-</dd></div>
+        </dl>
+        <p class="notice" id="hashNotice"></p>
+      </section>
+    </div>
+
+    <footer class="tool-footer">
+      <a href="/inspect/">HTTP Inspector</a>
+      <a href="/jwt/">JWT Auditor</a>
+      <a href="/csp/">CSP Builder</a>
+      <a href="/cidr/">CIDR Calculator</a>
+      <a href="/password_generator/">Password Generator</a>
+    </footer>
+  </div>
+</body>
+
+</html>

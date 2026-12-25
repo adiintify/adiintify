@@ -8,9 +8,7 @@
   <meta name="description" content="Aditya Nama (adiintify), Lead Security Engineer at Flipkart. Layer 7 security, Cloud &amp; Application Security, AWS CDK, and security automation." />
   <meta name="theme-color" content="#0a0c10" />
   <link rel="canonical" href="https://adiintify.com/" />
-  <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
 
   <!-- Open Graph / Social -->
   <meta property="og:type" content="website" />
@@ -18,451 +16,700 @@
   <meta property="og:title" content="Aditya Nama | Lead Security Engineer" />
   <meta property="og:description" content="Layer 7 Security, Cloud &amp; Application Security, AWS CDK, writing, and interactive security tools." />
   <meta property="og:site_name" content="adiintify" />
-  <meta property="og:image" content="https://adiintify.com/images/avatar.png" />
 
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:site" content="@adiintify" />
   <meta name="twitter:title" content="Aditya Nama | Lead Security Engineer" />
   <meta name="twitter:description" content="Lead Security Engineer at Flipkart focused on Layer 7, Cloud &amp; AppSec, and AWS CDK." />
-  <meta name="twitter:image" content="https://adiintify.com/images/avatar.png" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Aditya Nama",
+    "alternateName": "adiintify",
+    "url": "https://adiintify.com/",
+    "jobTitle": "Lead Security Engineer",
+    "worksFor": {
+      "@type": "Organization",
+      "name": "Flipkart"
+    },
+    "sameAs": [
+      "https://github.com/adiintify",
+      "https://www.linkedin.com/in/adiintify/",
+      "https://spoofing.medium.com/",
+      "https://x.com/adiintify",
+      "https://www.credly.com/users/adiintify/badges",
+      "https://www.holopin.io/@adiintify"
+    ]
+  }
+  </script>
 
-  <link rel="stylesheet" href="/styles.css" />
-  <script src="/app.js" defer></script>
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/fonts.css?v=2" />
+
+  <link rel="stylesheet" href="/styles.css?v=4" />
+  <script src="/app.js?v=2" defer></script>
 </head>
 
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="site-header" id="top">
-    <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="adiintify home">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span>adiintify</span>
-      </a>
+  <!-- Identity Verification Gate ("adiintify yourself") -->
+  <div class="id-gate is-hidden" id="idGate" role="dialog" aria-modal="true" aria-labelledby="idGateTitle">
+    <div class="id-gate-backdrop" aria-hidden="true"></div>
+    <div class="id-gate-card">
+      <div class="id-gate-top">
+        <span class="id-gate-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Zero Trust Check</span>
+        </span>
+        <span class="id-gate-origin" id="gateModeLabel">Cloudflare Edge</span>
+      </div>
 
-      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Toggle navigation">
-        <span class="nav-toggle-bar"></span>
-        <span class="nav-toggle-bar"></span>
-      </button>
+      <h2 class="id-gate-title" id="idGateTitle">
+        Before checking my identity,<br />
+        <span class="title-accent">adiintify</span> yourself.
+      </h2>
+      <p class="id-gate-sub">
+        <strong>aditya</strong> + <strong>identify</strong> = <strong>adiintify</strong>.
+        Here is what your connection reveals on arrival, straight from edge metadata.
+      </p>
 
-      <nav class="site-nav" id="primaryNav" aria-label="Primary">
-        <a href="#focus">Focus</a>
-        <a href="#experience">Experience</a>
-        <a href="#writing">Writing</a>
-        <a href="#tools">Tools</a>
-        <a href="#community">Community</a>
-        <a href="#contact" class="nav-cta">Contact</a>
-      </nav>
+      <div class="telemetry-panel" aria-label="Detected connection metadata">
+        <div class="telemetry-head">
+          <span class="prompt">$</span> whoami --edge
+        </div>
+        <dl class="telemetry-grid">
+          <div class="telemetry-row">
+            <dt>IP Address</dt>
+            <dd id="metaIp">Inspecting...</dd>
+          </div>
+          <div class="telemetry-row">
+            <dt>ASN / Network</dt>
+            <dd id="metaAsn">Inspecting...</dd>
+          </div>
+          <div class="telemetry-row">
+            <dt>Location</dt>
+            <dd id="metaLocation">Inspecting...</dd>
+          </div>
+          <div class="telemetry-row">
+            <dt>Edge / Proto</dt>
+            <dd id="metaProto">Inspecting...</dd>
+          </div>
+          <div class="telemetry-row">
+            <dt>Client</dt>
+            <dd id="metaClient">Inspecting...</dd>
+          </div>
+        </dl>
+      </div>
+
+      <form class="id-gate-form" id="idGateForm">
+        <button type="submit" class="btn btn-primary id-gate-submit id-gate-submit-full">Adiintify &amp; Enter &rarr;</button>
+        <p class="id-gate-hint">
+          Privacy note: nothing is logged, stored, or sent to any server. This readout comes straight from Cloudflare edge metadata for this request.
+        </p>
+      </form>
     </div>
-  </header>
+  </div>
 
-  <main id="main">
-    <!-- Hero -->
-    <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-content">
-          <div class="status-pill">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span>Lead Security Engineer @ Flipkart</span>
-          </div>
-
-          <h1 class="hero-title">Aditya Nama</h1>
-          <p class="hero-subtitle">
-            Securing systems at scale across <strong>Layer 7 Security</strong>,
-            <strong>Cloud &amp; Application Security</strong>, and <strong>AWS CDK</strong>.
-            Curious by default. Always building and learning.
-          </p>
-
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#experience">View Experience</a>
-            <a class="btn btn-secondary" href="/password_generator/">Password Generator</a>
-            <a class="btn btn-ghost" href="/bot/">Ask Adiintify Bot &rarr;</a>
-          </div>
-
-          <div class="social-row" aria-label="Social links">
-            <a class="social-link" href="https://github.com/adiintify" target="_blank" rel="noopener noreferrer" aria-label="GitHub">GitHub</a>
-            <a class="social-link" href="https://www.linkedin.com/in/adiintify/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">LinkedIn</a>
-            <a class="social-link" href="https://spoofing.medium.com/" target="_blank" rel="noopener noreferrer" aria-label="Medium">Medium</a>
-            <a class="social-link" href="https://x.com/adiintify" target="_blank" rel="noopener noreferrer" aria-label="X (formerly Twitter)">X</a>
-            <a class="social-link" href="https://www.credly.com/users/adiintify/badges" target="_blank" rel="noopener noreferrer" aria-label="Credly">Credly</a>
-            <a class="social-link" href="https://www.holopin.io/@adiintify#badges" target="_blank" rel="noopener noreferrer" aria-label="Holopin">Holopin</a>
-          </div>
-        </div>
-
-        <aside class="terminal-card" aria-label="Quick profile summary">
-          <div class="terminal-bar">
-            <span class="terminal-dots" aria-hidden="true">
-              <i></i><i></i><i></i>
-            </span>
-            <span class="terminal-label">adiintify@sec:~</span>
-          </div>
-          <div class="terminal-body">
-            <p><span class="prompt">$</span> whoami</p>
-            <p class="terminal-out">aditya nama | lead security engineer</p>
-            <p><span class="prompt">$</span> cat focus.txt</p>
-            <p class="terminal-out">layer-7 / waf / bot &amp; ddos defense<br />aws security, cdk &amp; cloud custodian<br />appsec, ci/cd guardrails &amp; ir automation</p>
-            <p><span class="prompt">$</span> ls ./tools</p>
-            <p class="terminal-out">
-              <a href="/password_generator/">password_generator/</a> &nbsp;
-              <a href="/bot/">bot/</a>
-            </p>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- Focus Areas -->
-    <section class="section" id="focus">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">01 / Focus</p>
-          <h2>What I work on</h2>
-        </div>
-
-        <div class="cards-grid cards-3">
-          <article class="card">
-            <p class="card-index">01</p>
-            <h3>Layer 7 &amp; Edge Security</h3>
-            <p>WAF strategy, bot mitigation, DDoS defense, and automated edge response pipelines across Cloudflare and AWS WAF.</p>
-            <ul class="tag-list">
-              <li>Cloudflare</li>
-              <li>AWS WAF</li>
-              <li>Bot Defense</li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <p class="card-index">02</p>
-            <h3>Cloud &amp; Infra Security</h3>
-            <p>Guardrails as code using AWS CDK, Terraform, AWS Config, Security Hub, and Cloud Custodian to enforce posture automatically.</p>
-            <ul class="tag-list">
-              <li>AWS</li>
-              <li>AWS CDK</li>
-              <li>Terraform</li>
-              <li>Cloud Custodian</li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <p class="card-index">03</p>
-            <h3>AppSec &amp; Detection</h3>
-            <p>Security testing, secure CI/CD pipelines, proactive CloudWatch Synthetics monitoring, and low-latency incident response workflows.</p>
-            <ul class="tag-list">
-              <li>TypeScript</li>
-              <li>Python</li>
-              <li>Docker</li>
-              <li>Linux</li>
-            </ul>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Experience -->
-    <section class="section" id="experience">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">02 / Experience</p>
-          <h2>Career timeline</h2>
-        </div>
-
-        <div class="timeline">
-          <article class="timeline-item">
-            <div class="timeline-meta">
-              <span class="timeline-date">Present</span>
-              <span class="timeline-company">Flipkart</span>
-            </div>
-            <div class="timeline-body">
-              <h3>Lead Security Engineer</h3>
-              <p class="timeline-note">Leading Layer 7, cloud, and application security initiatives. <em>(Update dates &amp; highlights here.)</em></p>
-            </div>
-          </article>
-
-          <article class="timeline-item">
-            <div class="timeline-meta">
-              <span class="timeline-date">Dec 2022 – Jul 2024</span>
-              <span class="timeline-company">Nykaa</span>
-            </div>
-            <div class="timeline-body">
-              <h3>Senior Security Engineer</h3>
-              <ul>
-                <li>Built and deployed WAF rules and bot-mitigation controls to harden edge traffic.</li>
-                <li>Strengthened DDoS protection posture across production web surfaces.</li>
-                <li>Automated cloud security governance using Cloud Custodian policies.</li>
-                <li>Integrated AWS Security Hub for centralized visibility and faster triage.</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="timeline-item">
-            <div class="timeline-meta">
-              <span class="timeline-date">Jan 2021 – Dec 2022</span>
-              <span class="timeline-company">Great Learning</span>
-            </div>
-            <div class="timeline-body">
-              <h3>Senior Security Operations Engineer</h3>
-              <ul>
-                <li>Built detection pipelines to flag anomalous logins and suspicious activity.</li>
-                <li>Created automated phishing simulation programs to raise team security awareness.</li>
-                <li>Deployed AWS WAF rules defending applications against OWASP input attacks.</li>
-                <li>Designed incident response automations cutting triage and containment under 5 minutes.</li>
-              </ul>
-            </div>
-          </article>
-
-          <article class="timeline-item">
-            <div class="timeline-meta">
-              <span class="timeline-date">Jan 2019 – Dec 2020</span>
-              <span class="timeline-company">eSec Forte Technologies</span>
-            </div>
-            <div class="timeline-body">
-              <h3>InfoSec Consultant</h3>
-              <ul>
-                <li>Performed grey-box web application penetration testing, uncovering critical business-logic flaws.</li>
-                <li>Triaged and guided remediation of OWASP Top 10 vulnerabilities for client teams.</li>
-                <li>Integrated security checks into CI/CD pipelines to prevent insecure commits and hardcoded secrets.</li>
-              </ul>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Writing -->
-    <section class="section" id="writing">
-      <div class="container">
-        <div class="section-head section-head-row">
-          <div>
-            <p class="eyebrow">03 / Writing</p>
-            <h2>Featured blog posts</h2>
-          </div>
-          <a class="text-link" href="https://spoofing.medium.com/" target="_blank" rel="noopener noreferrer">All posts on Medium &rarr;</a>
-        </div>
-
-        <div class="cards-grid cards-2">
-          <a class="card card-link" href="https://spoofing.medium.com/automating-ip-blocking-on-cloudflare-with-a-slack-bot-7f1509465fdf" target="_blank" rel="noopener noreferrer">
-            <div class="card-top">
-              <span class="tag">Cloudflare</span>
-              <span class="tag">Automation</span>
-            </div>
-            <h3>Automating IP Blocking on Cloudflare with a Slack Bot</h3>
-            <p>Streamlining edge response workflows by turning Slack commands into immediate Cloudflare blocks.</p>
-            <span class="card-cta">Read on Medium &rarr;</span>
-          </a>
-
-          <a class="card card-link" href="https://spoofing.medium.com/leveraging-cloudwatch-synthetics-for-proactive-incident-response-fc51abf9d814" target="_blank" rel="noopener noreferrer">
-            <div class="card-top">
-              <span class="tag">AWS</span>
-              <span class="tag">Incident Response</span>
-            </div>
-            <h3>Leveraging CloudWatch Synthetics for Proactive Incident Response</h3>
-            <p>Using synthetic canaries to detect issues early and trigger faster operational response.</p>
-            <span class="card-cta">Read on Medium &rarr;</span>
-          </a>
-
-          <a class="card card-link" href="https://spoofing.medium.com/deploying-jenkins-using-aws-cdk-and-typescript-732ec26e10a" target="_blank" rel="noopener noreferrer">
-            <div class="card-top">
-              <span class="tag">AWS CDK</span>
-              <span class="tag">TypeScript</span>
-            </div>
-            <h3>Deploying Jenkins using AWS CDK and TypeScript</h3>
-            <p>Provisioning CI infrastructure declaratively with typed AWS CDK constructs.</p>
-            <span class="card-cta">Read on Medium &rarr;</span>
-          </a>
-
-          <a class="card card-link" href="https://spoofing.medium.com/aws-config-cloud-custodian-or-both-98908e0b24ea" target="_blank" rel="noopener noreferrer">
-            <div class="card-top">
-              <span class="tag">CSPM</span>
-              <span class="tag">Cloud Security</span>
-            </div>
-            <h3>AWS Config, Cloud Custodian, or Both?</h3>
-            <p>Practical trade-offs for continuous compliance, policy enforcement, and automated remediation on AWS.</p>
-            <span class="card-cta">Read on Medium &rarr;</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tools & Projects -->
-    <section class="section" id="tools">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">04 / Tools &amp; Projects</p>
-          <h2>Interactive tools &amp; builds</h2>
-        </div>
-
-        <div class="cards-grid cards-2 tools-featured">
-          <a class="card card-link card-featured" href="/password_generator/">
-            <div class="card-top">
-              <span class="tag tag-accent">Live Tool</span>
-              <span class="tag">CSPRNG</span>
-            </div>
-            <h3>Password &amp; Passphrase Generator</h3>
-            <p>100% client-side generator powered by <code>crypto.getRandomValues()</code> with rejection sampling, entropy readout, custom character sets, and passphrase mode.</p>
-            <span class="card-cta">Open tool &rarr;</span>
-          </a>
-
-          <a class="card card-link card-featured" href="/bot/">
-            <div class="card-top">
-              <span class="tag tag-green">Interactive</span>
-              <span class="tag">Terminal UI</span>
-            </div>
-            <h3>Adiintify Bot</h3>
-            <p>A retro Matrix-themed interactive Q&amp;A terminal covering my background, skills, community work, and security links, with the jokes intact.</p>
-            <span class="card-cta">Launch bot &rarr;</span>
-          </a>
-        </div>
-
-        <div class="project-list">
-          <article class="project-item">
-            <h4>Session Monitor on Raspberry Pi</h4>
-            <p>Lab experiment capturing and analyzing local traffic through a Raspberry Pi gateway for defensive learning and protocol inspection.</p>
-          </article>
-          <article class="project-item">
-            <h4>USB Intruder</h4>
-            <p>Hardware security prototype combining Raspberry Pi and Arduino to study HID risks and endpoint USB defenses in authorized testbeds.</p>
-          </article>
-          <article class="project-item">
-            <h4>Secure Text Transfer with Diffie-Hellman</h4>
-            <p>End-to-end encrypted messaging prototype demonstrating key exchange so intermediate relays never observe plaintext.</p>
-          </article>
-          <article class="project-item">
-            <h4>AI Bot Scanner</h4>
-            <p>Proof-of-concept URL crawler and reconnaissance scanner inspired by automated spidering workflows.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Community, Certs & Skills -->
-    <section class="section" id="community">
-      <div class="container">
-        <div class="section-head">
-          <p class="eyebrow">05 / Community &amp; Credentials</p>
-          <h2>Community, certifications &amp; stack</h2>
-        </div>
-
-        <div class="cards-grid cards-2">
-          <article class="card">
-            <h3>Community &amp; Volunteering</h3>
-            <ul class="clean-list">
-              <li>
-                <strong>AWS Community Builder</strong>
-                <span>Mar 2023 – Present · Cloud &amp; security knowledge sharing</span>
-              </li>
-              <li>
-                <strong>DEF CON Delhi Group (DC9111)</strong>
-                <span>Core Team – Video Editor · Jun 2020 – Present</span>
-              </li>
-              <li>
-                <strong>NULLCON &amp; BSides Delhi</strong>
-                <span>Volunteer · Supporting the Indian infosec community</span>
-              </li>
-              <li>
-                <strong>Rotaract Club of Capital City New Delhi</strong>
-                <span>Treasurer · Jul 2018 – Jul 2019</span>
-              </li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <h3>Certifications &amp; Education</h3>
-            <ul class="clean-list">
-              <li>
-                <strong>AWS Certified Security – Specialty</strong>
-                <span>Issued Sep 2023 · <a href="https://www.credly.com/users/adiintify/badges" target="_blank" rel="noopener noreferrer">Verify on Credly</a> (update renewal date)</span>
-              </li>
-              <li>
-                <strong>AWS Certified Cloud Practitioner</strong>
-                <span>Jan 2022 – Jan 2025 (verify current status on Credly)</span>
-              </li>
-              <li>
-                <strong>B.Tech. in Computer Science &amp; Engineering</strong>
-                <span>NITRA Technical Campus, Dr. A.P.J. Abdul Kalam Technical Univ.</span>
-              </li>
-              <li>
-                <strong>Training</strong>
-                <span>SANS SEC560 · Cryptography I &amp; II (Stanford / Coursera)</span>
-              </li>
-            </ul>
-          </article>
-        </div>
-
-        <div class="skills-bar">
-          <div class="skill-group">
-            <h4>Languages</h4>
-            <ul class="tag-list">
-              <li>TypeScript</li>
-              <li>JavaScript</li>
-              <li>Python</li>
-              <li>SQL</li>
-              <li>Bash</li>
-              <li>PowerShell</li>
-            </ul>
-          </div>
-          <div class="skill-group">
-            <h4>Cloud &amp; Infra</h4>
-            <ul class="tag-list">
-              <li>AWS</li>
-              <li>AWS CDK</li>
-              <li>Cloudflare</li>
-              <li>Terraform</li>
-              <li>Docker</li>
-              <li>Linux</li>
-            </ul>
-          </div>
-          <div class="skill-group">
-            <h4>Security &amp; Creative</h4>
-            <ul class="tag-list">
-              <li>Burp Suite</li>
-              <li>Cloud Custodian</li>
-              <li>Wireshark</li>
-              <li>Nmap</li>
-              <li>After Effects</li>
-              <li>Illustrator</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Contact -->
-    <section class="section section-contact" id="contact">
-      <div class="container">
-        <div class="contact-card">
-          <div>
-            <p class="eyebrow">06 / Contact</p>
-            <h2>Let's connect</h2>
-            <p>Want to chat about Layer 7 security, cloud guardrails, speaking, or interesting security builds? Reach out via email or LinkedIn.</p>
-          </div>
-
-          <div class="contact-actions">
-            <a class="btn btn-primary" href="mailto:complex@duck.com">Email complex@duck.com</a>
-            <button class="btn btn-secondary" id="copyEmailBtn" type="button" data-email="complex@duck.com">Copy email</button>
-            <a class="btn btn-ghost" href="https://www.linkedin.com/in/adiintify/" target="_blank" rel="noopener noreferrer">LinkedIn &rarr;</a>
-          </div>
-          <p class="sr-only" id="copyStatus" aria-live="polite"></p>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p>&copy; <span id="year">2026</span> Aditya Nama (adiintify).</p>
-      <div class="footer-links">
-        <a href="/bot/">Bot</a>
-        <a href="/password_generator/">Password Generator</a>
-        <a href="https://github.com/adiintify" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://www.linkedin.com/in/adiintify/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-        <a href="https://spoofing.medium.com/" target="_blank" rel="noopener noreferrer">Medium</a>
-      </div>
+  <!-- Background Outer Navigation (outside perspective container so position: fixed pins to viewport) -->
+  <nav class="outer-nav" id="outerNav" aria-label="Full navigation" aria-hidden="true">
+    <p class="outer-nav-label">Navigate</p>
+    <ul>
+      <li><a href="#home" data-section="home"><span>01</span> Home</a></li>
+      <li><a href="#focus" data-section="focus"><span>02</span> Focus</a></li>
+      <li><a href="#experience" data-section="experience"><span>03</span> Experience</a></li>
+      <li><a href="#writing" data-section="writing"><span>04</span> Writing</a></li>
+      <li><a href="#tools" data-section="tools"><span>05</span> Live Tools</a></li>
+      <li><a href="#projects" data-section="projects"><span>06</span> Projects</a></li>
+      <li><a href="#community" data-section="community"><span>07</span> Community</a></li>
+      <li><a href="#contact" data-section="contact"><span>08</span> Contact</a></li>
+    </ul>
+    <div class="outer-nav-tools">
+      <a href="/inspect/">HTTP Inspector &rarr;</a>
+      <a href="/jwt/">JWT Auditor &rarr;</a>
+      <a href="/csp/">CSP Builder &rarr;</a>
+      <a href="/cidr/">CIDR Calculator &rarr;</a>
+      <a href="/encode/">Hash &amp; Encode &rarr;</a>
+      <a href="/password_generator/">Password Generator &rarr;</a>
+      <a href="/bot/">Adiintify Bot &rarr;</a>
     </div>
-  </footer>
+  </nav>
+
+  <!-- Fixed Left Section Rail (desktop, pinned to viewport) -->
+  <nav class="side-rail" id="sideRail" aria-label="Section navigation">
+    <a href="#home" class="rail-item active" data-section="home">
+      <span class="rail-dot" aria-hidden="true"></span>
+      <span class="rail-text">01 Home</span>
+    </a>
+    <a href="#focus" class="rail-item" data-section="focus">
+      <span class="rail-dot" aria-hidden="true"></span>
+      <span class="rail-text">02 Focus</span>
+    </a>
+    <a href="#experience" class="rail-item" data-section="experience">
+      <span class="rail-dot" aria-hidden="true"></span>
+      <span class="rail-text">03 Work</span>
+    </a>
+    <a href="#writing" class="rail-item" data-section="writing">
+      <span class="rail-dot" aria-hidden="true"></span>
+      <span class="rail-text">04 Writing</span>
+    </a>
+    <a href="#tools" class="rail-item" data-section="tools">
+      <span class="rail-dot" aria-hidden="true"></span>
+      <span class="rail-text">05 Tools</span>
+    </a>
+    <a href="#projects" class="rail-item" data-section="projects">
+      <span class="rail-dot" aria-hidden="true"></span>
+      <span class="rail-text">06 Projects</span>
+    </a>
+    <a href="#community" class="rail-item" data-section="community">
+      <span class="rail-dot" aria-hidden="true"></span>
+      <span class="rail-text">07 Creds</span>
+    </a>
+    <a href="#contact" class="rail-item" data-section="contact">
+      <span class="rail-dot" aria-hidden="true"></span>
+      <span class="rail-text">08 Contact</span>
+    </a>
+  </nav>
+
+  <!-- 3D Perspective Outer Wrapper (Global-inspired, pure CSS + vanilla JS) -->
+  <div class="perspective-stage" id="stage">
+    <!-- Main Tilting Viewport -->
+    <div class="page-shell" id="pageShell">
+      <button class="shell-backdrop" id="shellBackdrop" type="button" aria-label="Close navigation menu"></button>
+
+      <!-- Top Header -->
+      <header class="site-header" id="top">
+        <div class="container header-inner">
+          <a class="brand" href="#home" aria-label="adiintify home">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span>adiintify</span>
+          </a>
+
+          <div class="header-actions">
+            <a class="header-cta" href="#contact">Connect</a>
+            <button class="menu-trigger" id="menuToggle" type="button" aria-expanded="false" aria-controls="outerNav" aria-label="Open navigation menu">
+              <span class="menu-trigger-label">Menu</span>
+              <span class="menu-bars" aria-hidden="true">
+                <i></i>
+                <i></i>
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main id="main">
+        <!-- 01 Hero -->
+        <section class="hero" id="home" data-spy>
+          <div class="container hero-single">
+            <div class="hero-content">
+              <div class="status-row">
+                <div class="status-pill">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  <span>Lead Security Engineer @ Flipkart</span>
+                </div>
+                <button type="button" class="visitor-pill is-hidden" id="visitorPill" title="Re-open identity check">
+                  <span id="visitorPillText">Identity checked</span>
+                  <span class="visitor-pill-action">re-check</span>
+                </button>
+              </div>
+
+              <p class="hero-kicker">01 / Portfolio</p>
+              <h1 class="hero-title">Aditya<br class="hero-break" /> <span class="title-accent">Nama</span></h1>
+              <p class="hero-subtitle">
+                Securing systems at scale across <strong>Layer 7 Security</strong>,
+                <strong>Cloud &amp; Application Security</strong>, and <strong>AWS CDK</strong>.
+                Curious by default. Always building and learning.
+              </p>
+
+              <div class="hero-actions">
+                <a class="btn btn-primary" href="#tools">Explore Tools &amp; Builds</a>
+                <a class="btn btn-secondary" href="#experience">Career Timeline</a>
+                <a class="btn btn-ghost" href="/bot/">Ask Bot &rarr;</a>
+              </div>
+
+              <div class="social-row" aria-label="Social links">
+                <a class="social-link" href="https://github.com/adiintify" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a class="social-link" href="https://www.linkedin.com/in/adiintify/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+                <a class="social-link" href="https://spoofing.medium.com/" target="_blank" rel="noopener noreferrer">Medium</a>
+                <a class="social-link" href="https://x.com/adiintify" target="_blank" rel="noopener noreferrer">X</a>
+                <a class="social-link" href="https://www.credly.com/users/adiintify/badges" target="_blank" rel="noopener noreferrer">Credly</a>
+                <a class="social-link" href="https://www.holopin.io/@adiintify#badges" target="_blank" rel="noopener noreferrer">Holopin</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="container hero-strip">
+            <a class="strip-item" href="#focus">
+              <span class="strip-num">01</span>
+              <span class="strip-title">Edge &amp; Layer 7</span>
+              <span class="strip-desc">WAF, bot defense, DDoS mitigation &amp; automated response.</span>
+            </a>
+            <a class="strip-item" href="#focus">
+              <span class="strip-num">02</span>
+              <span class="strip-title">Cloud &amp; IaC Security</span>
+              <span class="strip-desc">AWS CDK, Terraform, Security Hub &amp; Cloud Custodian.</span>
+            </a>
+            <a class="strip-item" href="#tools">
+              <span class="strip-num">03</span>
+              <span class="strip-title">Security Tooling</span>
+              <span class="strip-desc">CSPRNG password generator, bot terminal &amp; lab builds.</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- 02 Focus Areas -->
+        <section class="section" id="focus" data-spy>
+          <div class="container">
+            <div class="section-head">
+              <p class="eyebrow">02 / Focus</p>
+              <h2>What I work on</h2>
+            </div>
+
+            <div class="cards-grid cards-3">
+              <article class="card reveal">
+                <p class="card-index">01</p>
+                <h3>Layer 7 &amp; Edge Security</h3>
+                <p>WAF strategy, bot mitigation, DDoS defense, and automated edge response pipelines across Cloudflare and AWS WAF.</p>
+                <ul class="tag-list">
+                  <li>Cloudflare</li>
+                  <li>AWS WAF</li>
+                  <li>Bot Defense</li>
+                </ul>
+              </article>
+
+              <article class="card reveal">
+                <p class="card-index">02</p>
+                <h3>Cloud &amp; Infra Security</h3>
+                <p>Guardrails as code using AWS CDK, Terraform, AWS Config, Security Hub, and Cloud Custodian to enforce posture automatically.</p>
+                <ul class="tag-list">
+                  <li>AWS</li>
+                  <li>AWS CDK</li>
+                  <li>Terraform</li>
+                  <li>Cloud Custodian</li>
+                </ul>
+              </article>
+
+              <article class="card reveal">
+                <p class="card-index">03</p>
+                <h3>AppSec &amp; Detection</h3>
+                <p>Security testing, secure CI/CD pipelines, proactive CloudWatch Synthetics monitoring, and low-latency incident response workflows.</p>
+                <ul class="tag-list">
+                  <li>TypeScript</li>
+                  <li>Python</li>
+                  <li>Docker</li>
+                  <li>Linux</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03 Experience -->
+        <section class="section" id="experience" data-spy>
+          <div class="container">
+            <div class="section-head">
+              <p class="eyebrow">03 / Experience</p>
+              <h2>Career timeline</h2>
+            </div>
+
+            <div class="timeline">
+              <article class="timeline-item reveal">
+                <div class="timeline-meta">
+                  <span class="timeline-date">Present</span>
+                  <span class="timeline-company">Flipkart</span>
+                </div>
+                <div class="timeline-body">
+                  <h3>Lead Security Engineer</h3>
+                  <p class="timeline-note">Leading Layer 7, cloud, and application security initiatives. <em>(Update dates &amp; highlights here.)</em></p>
+                </div>
+              </article>
+
+              <article class="timeline-item reveal">
+                <div class="timeline-meta">
+                  <span class="timeline-date">Dec 2022 – Jul 2024</span>
+                  <span class="timeline-company">Nykaa</span>
+                </div>
+                <div class="timeline-body">
+                  <h3>Senior Security Engineer</h3>
+                  <ul>
+                    <li>Built and deployed WAF rules and bot-mitigation controls to harden edge traffic.</li>
+                    <li>Strengthened DDoS protection posture across production web surfaces.</li>
+                    <li>Automated cloud security governance using Cloud Custodian policies.</li>
+                    <li>Integrated AWS Security Hub for centralized visibility and faster triage.</li>
+                  </ul>
+                </div>
+              </article>
+
+              <article class="timeline-item reveal">
+                <div class="timeline-meta">
+                  <span class="timeline-date">Jan 2021 – Dec 2022</span>
+                  <span class="timeline-company">Great Learning</span>
+                </div>
+                <div class="timeline-body">
+                  <h3>Senior Security Operations Engineer</h3>
+                  <ul>
+                    <li>Built detection pipelines to flag anomalous logins and suspicious activity.</li>
+                    <li>Created automated phishing simulation programs to raise team security awareness.</li>
+                    <li>Deployed AWS WAF rules defending applications against OWASP input attacks.</li>
+                    <li>Designed incident response automations cutting triage and containment under 5 minutes.</li>
+                  </ul>
+                </div>
+              </article>
+
+              <article class="timeline-item reveal">
+                <div class="timeline-meta">
+                  <span class="timeline-date">Jan 2019 – Dec 2020</span>
+                  <span class="timeline-company">eSec Forte Technologies</span>
+                </div>
+                <div class="timeline-body">
+                  <h3>InfoSec Consultant</h3>
+                  <ul>
+                    <li>Performed grey-box web application penetration testing, uncovering critical business-logic flaws.</li>
+                    <li>Triaged and guided remediation of OWASP Top 10 vulnerabilities for client teams.</li>
+                    <li>Integrated security checks into CI/CD pipelines to prevent insecure commits and hardcoded secrets.</li>
+                  </ul>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- 04 Writing -->
+        <section class="section" id="writing" data-spy>
+          <div class="container">
+            <div class="section-head section-head-row">
+              <div>
+                <p class="eyebrow">04 / Writing</p>
+                <h2>Featured blog posts</h2>
+              </div>
+              <a class="text-link" href="https://spoofing.medium.com/" target="_blank" rel="noopener noreferrer">All posts on Medium &rarr;</a>
+            </div>
+
+            <div class="cards-grid cards-2">
+              <a class="card card-link reveal" href="https://spoofing.medium.com/automating-ip-blocking-on-cloudflare-with-a-slack-bot-7f1509465fdf" target="_blank" rel="noopener noreferrer">
+                <div class="card-top">
+                  <span class="tag">Cloudflare</span>
+                  <span class="tag">Automation</span>
+                </div>
+                <h3>Automating IP Blocking on Cloudflare with a Slack Bot</h3>
+                <p>Streamlining edge response workflows by turning Slack commands into immediate Cloudflare blocks.</p>
+                <span class="card-cta">Read on Medium &rarr;</span>
+              </a>
+
+              <a class="card card-link reveal" href="https://spoofing.medium.com/leveraging-cloudwatch-synthetics-for-proactive-incident-response-fc51abf9d814" target="_blank" rel="noopener noreferrer">
+                <div class="card-top">
+                  <span class="tag">AWS</span>
+                  <span class="tag">Incident Response</span>
+                </div>
+                <h3>Leveraging CloudWatch Synthetics for Proactive Incident Response</h3>
+                <p>Using synthetic canaries to detect issues early and trigger faster operational response.</p>
+                <span class="card-cta">Read on Medium &rarr;</span>
+              </a>
+
+              <a class="card card-link reveal" href="https://spoofing.medium.com/deploying-jenkins-using-aws-cdk-and-typescript-732ec26e10a" target="_blank" rel="noopener noreferrer">
+                <div class="card-top">
+                  <span class="tag">AWS CDK</span>
+                  <span class="tag">TypeScript</span>
+                </div>
+                <h3>Deploying Jenkins using AWS CDK and TypeScript</h3>
+                <p>Provisioning CI infrastructure declaratively with typed AWS CDK constructs.</p>
+                <span class="card-cta">Read on Medium &rarr;</span>
+              </a>
+
+              <a class="card card-link reveal" href="https://spoofing.medium.com/aws-config-cloud-custodian-or-both-98908e0b24ea" target="_blank" rel="noopener noreferrer">
+                <div class="card-top">
+                  <span class="tag">CSPM</span>
+                  <span class="tag">Cloud Security</span>
+                </div>
+                <h3>AWS Config, Cloud Custodian, or Both?</h3>
+                <p>Practical trade-offs for continuous compliance, policy enforcement, and automated remediation on AWS.</p>
+                <span class="card-cta">Read on Medium &rarr;</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 05 Live Tools -->
+        <section class="section" id="tools" data-spy>
+          <div class="container">
+            <div class="section-head">
+              <p class="eyebrow">05 / Live Tools</p>
+              <h2>Security tools &amp; utilities</h2>
+            </div>
+
+            <div class="cards-grid cards-3">
+              <a class="card card-link reveal" href="/inspect/">
+                <div class="card-top">
+                  <span class="tag tag-accent">Edge API</span>
+                  <span class="tag">httpbin-lite</span>
+                </div>
+                <h3>HTTP &amp; TLS Inspector</h3>
+                <p>Live request headers, IP/ASN/geo, TLS cipher, HTTP protocol, and status-code tester powered by Cloudflare Workers.</p>
+                <span class="card-cta">Open Inspector &rarr;</span>
+              </a>
+
+              <a class="card card-link reveal" href="/jwt/">
+                <div class="card-top">
+                  <span class="tag tag-green">Offline</span>
+                  <span class="tag">connect-src 'none'</span>
+                </div>
+                <h3>JWT Decoder &amp; Auditor</h3>
+                <p>Decode headers and claims locally with security checks for weak algorithms, missing expiry, and sensitive fields.</p>
+                <span class="card-cta">Open JWT Auditor &rarr;</span>
+              </a>
+
+              <a class="card card-link reveal" href="/csp/">
+                <div class="card-top">
+                  <span class="tag tag-green">Offline</span>
+                  <span class="tag">Layer 7</span>
+                </div>
+                <h3>Headers &amp; CSP Builder</h3>
+                <p>Grade raw HTTP response headers and generate hardened configs for Cloudflare <code>_headers</code> or Nginx.</p>
+                <span class="card-cta">Open CSP Builder &rarr;</span>
+              </a>
+
+              <a class="card card-link reveal" href="/cidr/">
+                <div class="card-top">
+                  <span class="tag tag-green">Offline</span>
+                  <span class="tag">AWS VPC</span>
+                </div>
+                <h3>CIDR &amp; Subnet Calculator</h3>
+                <p>IPv4 subnet breakdown, wildcard mask, RFC1918 scope, binary view, and AWS VPC 5-reserved-IP readout.</p>
+                <span class="card-cta">Open Calculator &rarr;</span>
+              </a>
+
+              <a class="card card-link reveal" href="/encode/">
+                <div class="card-top">
+                  <span class="tag tag-green">Offline</span>
+                  <span class="tag">Web Crypto</span>
+                </div>
+                <h3>Hash &amp; Encoding Lab</h3>
+                <p>UTF-8 Base64, Base64URL, URL, Hex, HTML entity encoding plus SHA-1/256/384/512 and HMAC digests.</p>
+                <span class="card-cta">Open Workbench &rarr;</span>
+              </a>
+
+              <a class="card card-link reveal" href="/password_generator/">
+                <div class="card-top">
+                  <span class="tag tag-accent">CSPRNG</span>
+                  <span class="tag">connect-src 'none'</span>
+                </div>
+                <h3>Password Generator</h3>
+                <p>Rejection-sampled <code>crypto.getRandomValues()</code> password and passphrase generator with entropy meter.</p>
+                <span class="card-cta">Open Generator &rarr;</span>
+              </a>
+
+              <a class="card card-link reveal" href="/bot/">
+                <div class="card-top">
+                  <span class="tag tag-accent">Interactive</span>
+                  <span class="tag">Terminal UI</span>
+                </div>
+                <h3>Adiintify Bot</h3>
+                <p>Retro Matrix-themed Q&amp;A terminal covering my background, skills, and links, built with zero <code>innerHTML</code>.</p>
+                <span class="card-cta">Launch Bot &rarr;</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 06 Projects & Labs Carousel -->
+        <section class="section" id="projects" data-spy>
+          <div class="container">
+            <div class="section-head section-head-row">
+              <div>
+                <p class="eyebrow">06 / Projects &amp; Labs</p>
+                <h2>Security builds &amp; research</h2>
+              </div>
+              <div class="slider-controls" aria-label="Slide controls">
+                <button class="slider-btn" id="sliderPrev" type="button" aria-label="Previous project">&larr;</button>
+                <span class="slider-counter" id="sliderCounter">01 / 04</span>
+                <button class="slider-btn" id="sliderNext" type="button" aria-label="Next project">&rarr;</button>
+              </div>
+            </div>
+
+            <div class="carousel" id="workCarousel" role="region" aria-roledescription="carousel" aria-label="Security projects and labs" tabindex="0">
+              <div class="carousel-stage">
+                <article class="slide is-center" data-slide="0">
+                  <div class="slide-badge-row">
+                    <span class="tag">Hardware Lab</span>
+                    <span class="tag">Networking</span>
+                  </div>
+                  <h3>Session Monitor on Raspberry Pi</h3>
+                  <p>Lab experiment capturing and analyzing local traffic through a Raspberry Pi gateway for defensive learning and protocol inspection.</p>
+                  <div class="slide-meta">Packet inspection &amp; network visibility</div>
+                </article>
+
+                <article class="slide is-right" data-slide="1">
+                  <div class="slide-badge-row">
+                    <span class="tag">Hardware Security</span>
+                    <span class="tag">RPi + Arduino</span>
+                  </div>
+                  <h3>USB Intruder</h3>
+                  <p>Hardware security prototype combining Raspberry Pi and Arduino to study HID risks and endpoint USB defenses in authorized testbeds.</p>
+                  <div class="slide-meta">Endpoint defense research</div>
+                </article>
+
+                <article class="slide" data-slide="2">
+                  <div class="slide-badge-row">
+                    <span class="tag">Cryptography</span>
+                    <span class="tag">AppSec</span>
+                  </div>
+                  <h3>Secure Text Transfer (Diffie-Hellman)</h3>
+                  <p>End-to-end encrypted messaging prototype demonstrating key exchange so intermediate relays never observe plaintext.</p>
+                  <div class="slide-meta">Key exchange &amp; encrypted transport</div>
+                </article>
+
+                <article class="slide is-left" data-slide="3">
+                  <div class="slide-badge-row">
+                    <span class="tag">Recon</span>
+                    <span class="tag">Automation</span>
+                  </div>
+                  <h3>AI Bot Scanner</h3>
+                  <p>Proof-of-concept URL crawler and reconnaissance scanner inspired by automated spidering workflows.</p>
+                  <div class="slide-meta">Automated URL discovery</div>
+                </article>
+              </div>
+
+              <div class="carousel-dots" id="carouselDots" role="tablist" aria-label="Choose a project slide">
+                <button type="button" class="carousel-dot active" data-goto="0" role="tab" aria-selected="true" aria-label="Slide 1: Session Monitor"></button>
+                <button type="button" class="carousel-dot" data-goto="1" role="tab" aria-selected="false" aria-label="Slide 2: USB Intruder"></button>
+                <button type="button" class="carousel-dot" data-goto="2" role="tab" aria-selected="false" aria-label="Slide 3: Secure Text Transfer"></button>
+                <button type="button" class="carousel-dot" data-goto="3" role="tab" aria-selected="false" aria-label="Slide 4: AI Bot Scanner"></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 07 Community, Certs & Skills -->
+        <section class="section" id="community" data-spy>
+          <div class="container">
+            <div class="section-head">
+              <p class="eyebrow">07 / Community &amp; Credentials</p>
+              <h2>Community, certifications &amp; stack</h2>
+            </div>
+
+            <div class="cards-grid cards-2">
+              <article class="card reveal">
+                <h3>Community &amp; Volunteering</h3>
+                <ul class="clean-list">
+                  <li>
+                    <strong>AWS Community Builder</strong>
+                    <span>Mar 2023 – Present · Cloud &amp; security knowledge sharing</span>
+                  </li>
+                  <li>
+                    <strong>DEF CON Delhi Group (DC9111)</strong>
+                    <span>Core Team – Video Editor · Jun 2020 – Present</span>
+                  </li>
+                  <li>
+                    <strong>NULLCON &amp; BSides Delhi</strong>
+                    <span>Volunteer · Supporting the Indian infosec community</span>
+                  </li>
+                  <li>
+                    <strong>Rotaract Club of Capital City New Delhi</strong>
+                    <span>Treasurer · Jul 2018 – Jul 2019</span>
+                  </li>
+                </ul>
+              </article>
+
+              <article class="card reveal">
+                <h3>Certifications &amp; Education</h3>
+                <ul class="clean-list">
+                  <li>
+                    <strong>AWS Certified Security – Specialty</strong>
+                    <span>Issued Sep 2023 · <a href="https://www.credly.com/users/adiintify/badges" target="_blank" rel="noopener noreferrer">Verify on Credly</a> (update renewal date)</span>
+                  </li>
+                  <li>
+                    <strong>AWS Certified Cloud Practitioner</strong>
+                    <span>Jan 2022 – Jan 2025 (verify current status on Credly)</span>
+                  </li>
+                  <li>
+                    <strong>B.Tech. in Computer Science &amp; Engineering</strong>
+                    <span>NITRA Technical Campus, Dr. A.P.J. Abdul Kalam Technical Univ.</span>
+                  </li>
+                  <li>
+                    <strong>Training</strong>
+                    <span>SANS SEC560 · Cryptography I &amp; II (Stanford / Coursera)</span>
+                  </li>
+                </ul>
+              </article>
+            </div>
+
+            <div class="skills-bar reveal">
+              <div class="skill-group">
+                <h4>Languages</h4>
+                <ul class="tag-list">
+                  <li>TypeScript</li>
+                  <li>JavaScript</li>
+                  <li>Python</li>
+                  <li>SQL</li>
+                  <li>Bash</li>
+                  <li>PowerShell</li>
+                </ul>
+              </div>
+              <div class="skill-group">
+                <h4>Cloud &amp; Infra</h4>
+                <ul class="tag-list">
+                  <li>AWS</li>
+                  <li>AWS CDK</li>
+                  <li>Cloudflare</li>
+                  <li>Terraform</li>
+                  <li>Docker</li>
+                  <li>Linux</li>
+                </ul>
+              </div>
+              <div class="skill-group">
+                <h4>Security &amp; Creative</h4>
+                <ul class="tag-list">
+                  <li>Burp Suite</li>
+                  <li>Cloud Custodian</li>
+                  <li>Wireshark</li>
+                  <li>Nmap</li>
+                  <li>After Effects</li>
+                  <li>Illustrator</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 08 Contact -->
+        <section class="section section-contact" id="contact" data-spy>
+          <div class="container">
+            <div class="contact-card reveal">
+              <div>
+                <p class="eyebrow">08 / Contact</p>
+                <h2>Let's connect</h2>
+                <p>Want to chat about Layer 7 security, cloud guardrails, speaking, or interesting security builds? Reach out via email or LinkedIn.</p>
+              </div>
+
+              <div class="contact-actions">
+                <a class="btn btn-primary" href="mailto:complex@duck.com">Email complex@duck.com</a>
+                <button class="btn btn-secondary" id="copyEmailBtn" type="button" data-email="complex@duck.com">Copy email</button>
+                <a class="btn btn-ghost" href="https://www.linkedin.com/in/adiintify/" target="_blank" rel="noopener noreferrer">LinkedIn &rarr;</a>
+              </div>
+              <p class="sr-only" id="copyStatus" aria-live="polite"></p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <div class="container footer-inner">
+          <p>&copy; <span id="year">2026</span> Aditya Nama (adiintify).</p>
+          <div class="footer-links">
+            <a href="/bot/">Bot</a>
+            <a href="/password_generator/">Password Generator</a>
+            <a href="https://github.com/adiintify" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://www.linkedin.com/in/adiintify/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a href="https://spoofing.medium.com/" target="_blank" rel="noopener noreferrer">Medium</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
 </body>
 
 </html>

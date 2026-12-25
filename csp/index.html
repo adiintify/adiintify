@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Security Headers &amp; CSP Builder | adiintify</title>
+  <meta name="description" content="Audit HTTP security response headers offline and generate copy-paste CSP configs for Cloudflare _headers, Nginx, and AWS CloudFront." />
+  <meta name="theme-color" content="#0a0c10" />
+  <link rel="canonical" href="https://adiintify.com/csp/" />
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="stylesheet" href="/fonts.css?v=2" />
+  <link rel="stylesheet" href="/tool.css?v=1" />
+  <script src="script.js?v=1" defer></script>
+</head>
+
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="back-link" href="/">&larr; adiintify.com</a>
+      <span class="badge">Offline · connect-src 'none'</span>
+    </header>
+
+    <div class="page-head">
+      <h1>Security Headers &amp; CSP Builder</h1>
+      <p>Paste raw HTTP response headers for an instant plain-English security grade, or build a hardened Content-Security-Policy for Cloudflare, Nginx, or AWS CloudFront.</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Tool mode">
+      <button type="button" class="tab active" id="tabAudit" role="tab" aria-selected="true">Audit Headers</button>
+      <button type="button" class="tab" id="tabBuild" role="tab" aria-selected="false">Build CSP Config</button>
+    </div>
+
+    <!-- Audit Panel -->
+    <div id="panelAudit">
+      <section class="card">
+        <div class="card-head">
+          <h2>Raw Response Headers</h2>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="loadSampleGood">Load hardened sample</button>
+            <button type="button" class="btn btn-sm" id="loadSampleWeak">Load weak sample</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="headersInput">Paste headers (e.g. from <code>curl -sI https://example.com</code>)</label>
+          <textarea id="headersInput" placeholder="Strict-Transport-Security: max-age=31536000; includeSubDomains&#10;Content-Security-Policy: default-src 'none'; script-src 'self'" spellcheck="false"></textarea>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Security Audit</h2>
+          <div class="grade-box grade-mid" id="gradeBox">-</div>
+        </div>
+        <div id="auditFindings">
+          <p class="notice">Paste response headers above to run the audit.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Builder Panel -->
+    <div id="panelBuild" class="hidden">
+      <section class="card">
+        <div class="card-head">
+          <h2>CSP &amp; Security Directives</h2>
+        </div>
+        <div class="check-grid">
+          <label class="check-item"><input type="checkbox" id="optDefaultNone" checked /> <span><code>default-src 'none'</code></span></label>
+          <label class="check-item"><input type="checkbox" id="optScriptSelf" checked /> <span><code>script-src 'self'</code></span></label>
+          <label class="check-item"><input type="checkbox" id="optStyleSelf" checked /> <span><code>style-src 'self'</code></span></label>
+          <label class="check-item"><input type="checkbox" id="optFontSelf" checked /> <span><code>font-src 'self'</code></span></label>
+          <label class="check-item"><input type="checkbox" id="optImgSelfData" checked /> <span><code>img-src 'self' data:</code></span></label>
+          <label class="check-item"><input type="checkbox" id="optConnectNone" /> <span><code>connect-src 'none'</code> (else <code>'self'</code>)</span></label>
+          <label class="check-item"><input type="checkbox" id="optFrameNone" checked /> <span><code>frame-ancestors 'none'</code></span></label>
+          <label class="check-item"><input type="checkbox" id="optUpgradeHttps" checked /> <span><code>upgrade-insecure-requests</code></span></label>
+          <label class="check-item"><input type="checkbox" id="optHsts" checked /> <span>Include HSTS (1 year)</span></label>
+          <label class="check-item"><input type="checkbox" id="optCoopCorp" checked /> <span>Include COOP &amp; CORP</span></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Generated Config</h2>
+          <div class="btn-row">
+            <select id="formatSelect" aria-label="Output format">
+              <option value="cloudflare" selected>Cloudflare _headers</option>
+              <option value="nginx">Nginx</option>
+              <option value="raw">Raw HTTP headers</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" id="copyConfigBtn">Copy</button>
+          </div>
+        </div>
+        <pre class="code-box" id="configOutput"></pre>
+      </section>
+    </div>
+
+    <footer class="tool-footer">
+      <a href="/inspect/">HTTP Inspector</a>
+      <a href="/jwt/">JWT Auditor</a>
+      <a href="/cidr/">CIDR Calculator</a>
+      <a href="/encode/">Hash &amp; Encode</a>
+      <a href="/password_generator/">Password Generator</a>
+    </footer>
+  </div>
+</body>
+
+</html>
