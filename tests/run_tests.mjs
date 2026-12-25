@@ -22,6 +22,7 @@ const HTML_FILES = [
 
 const JS_FILES = [
   "app.js",
+  "tool-footer.js",
   "worker.js",
   "webhook/script.js",
   "inspect/script.js",
@@ -649,6 +650,7 @@ function createMockWebhookEnv() {
   const instances = new Map();
   function makeStorage() {
     const meta = new Map();
+    const rateLimits = new Map();
     let seq = 0;
     let events = [];
     let alarmAt = null;
@@ -664,6 +666,19 @@ function createMockWebhookEnv() {
         }
         if (q.startsWith("INSERT INTO meta")) {
           meta.set(params[0], params[1]);
+          return { toArray: () => [] };
+        }
+        if (q.startsWith("SELECT count, reset_at FROM rate_limits")) {
+          const row = rateLimits.get(params[0]);
+          return { toArray: () => (row ? [row] : []) };
+        }
+        if (q.startsWith("INSERT INTO rate_limits")) {
+          rateLimits.set(params[0], { count: params[1], reset_at: params[2] });
+          return { toArray: () => [] };
+        }
+        if (q.startsWith("UPDATE rate_limits SET count")) {
+          const existing = rateLimits.get(params[1]);
+          if (existing) existing.count = params[0];
           return { toArray: () => [] };
         }
         if (q.startsWith("INSERT INTO events")) {
@@ -845,17 +860,21 @@ test("webhook: invalid binId returns 404 on ingest and 400 on API", async () => 
 // =========================================================
 // 4. Recruiter Conversion & UI Integrity Checks
 // =========================================================
-test("index.html: no blocking idGate, 4 resume CTAs, all 7 tools in footer, expired certs, complex@duck.com email", () => {
+test("index.html: no blocking idGate, 4 Request resume links, contact form, all 7 tools in footer, expired certs, 6 min read", () => {
   const html = readRepoFile("index.html");
   assert.doesNotMatch(html, /id="idGate"/, "Blocking first-visit gate must be removed");
-  assert.match(html, /id="heroIdCard"/, "Expected non-blocking hero identity card");
-  assert.match(html, /id="idRevealBtn"/, "Expected click-to-reveal button on hero identity card");
+  assert.match(html, /id="heroIdCard"/, "Expected non-blocking identity widget");
+  assert.match(html, /id="idRevealBtn"/, "Expected click-to-reveal button");
   assert.match(html, /class="id-card-list is-blurred"/, "Identity values must start blurred");
   assert.match(html, /Visitor identity check - see what your browser reveals/);
   assert.match(html, /id="visitorClock"/, "Expected live visitor clock pill in hero");
   assert.doesNotMatch(html, /\[OWNER TO CONFIRM: location, timezone\]/, "Location placeholder should be replaced by live clock");
-  assert.match(html, /href="mailto:complex@duck\.com"/, "Expected complex@duck.com contact email");
-  assert.doesNotMatch(html, /OWNER TO CONFIRM: domain email/i, "Email placeholder should be removed");
+  assert.doesNotMatch(html, /complex@duck\.com/i, "Raw email should be removed in favor of contact form");
+  assert.doesNotMatch(html, /coming soon/i, "Must not show coming soon resume toast");
+  assert.match(html, /id="contactForm"/, "Expected contact form");
+  assert.match(html, /name="website"/, "Expected honeypot field");
+  assert.match(html, /Your details are only used to reply to this message\./);
+  assert.match(html, /Feb 7, 2024 &middot; 6 min read/, "First writing card should show 6 min read");
   assert.match(html, /<span class="stat-num">1000\+<\/span>/);
   assert.match(html, /<span class="stat-num">2M QPS<\/span>/);
   assert.doesNotMatch(html, /OWNER TO CONFIRM/i, "No internal OWNER TO CONFIRM placeholders should ship in HTML");
@@ -863,8 +882,8 @@ test("index.html: no blocking idGate, 4 resume CTAs, all 7 tools in footer, expi
   assert.doesNotMatch(html, /stat-card-pending/, "No pending stat cards should remain");
   assert.doesNotMatch(html, /OWNER TO CONFIRM: project link/i, "Project link placeholders should be removed");
 
-  const resumeCount = (html.match(/data-resume-link/g) || []).length;
-  assert.equal(resumeCount, 4, "Expected Resume CTA in hero, menu, contact, and footer");
+  const resumeCount = (html.match(/data-request-resume/g) || []).length;
+  assert.equal(resumeCount, 4, "Expected Request resume CTA in hero, menu, contact, and footer");
 
   const footerMatch = html.match(/<footer class="site-footer">([\s\S]*?)<\/footer>/);
   assert.ok(footerMatch, "Missing site footer");
@@ -887,6 +906,222 @@ test("index.html: no blocking idGate, 4 resume CTAs, all 7 tools in footer, expi
   assert.doesNotMatch(html, /open to work/i, "Must not add open to work language");
 
   assert.ok(fs.existsSync(path.join(ROOT, "images/og-card.png")), "OG card image missing");
+
+  // Confirm no phone number appears on site or README
+  for (const rel of ["index.html", "README.md", "app.js", "worker.js"]) {
+    assert.doesNotMatch(readRepoFile(rel), /(\+?\d[\d\s\-()]{8,}\d)/, `${rel} may contain a phone number`);
+  }
+});
+
+test("tool-footer.js: every tool page renders Home + exactly the other 6 tools", () => {
+  const toolPaths = [
+    "/webhook/",
+    "/inspect/",
+    "/jwt/",
+    "/csp/",
+    "/cidr/",
+    "/encode/",
+    "/password_generator/",
+  ];
+  const src = readRepoFile("tool-footer.js");
+  for (const p of toolPaths) {
+    const links = [];
+    const footerEl = {
+      textContent: "",
+      setAttribute() {},
+      appendChild(el) { links.push(el.href); },
+    };
+    const ctx = vm.createContext({
+      window: { location: { pathname: p } },
+      document: {
+        querySelectorAll: () => [footerEl],
+        createElement: () => ({ href: "", textContent: "" }),
+      },
+    });
+    vm.runInContext(src, ctx);
+    assert.equal(links.length, 7, `${p} footer should have Home + 6 other tools`);
+    assert.ok(links.includes("/"), `${p} footer missing Home`);
+    assert.ok(!links.includes(p), `${p} footer should not link to itself`);
+    for (const other of toolPaths) {
+      if (other !== p) assert.ok(links.includes(other), `${p} footer missing ${other}`);
+    }
+  }
+});
+
+test("webhook: does not auto-create bin on load when localStorage and hash are empty", async () => {
+  let fetchCalls = 0;
+  const elements = new Map();
+  const makeEl = (id) => {
+    const el = {
+      id,
+      value: "",
+      textContent: "",
+      className: "",
+      disabled: false,
+      listeners: {},
+      classList: {
+        add() {},
+        remove() {},
+        toggle() {},
+      },
+      setAttribute() {},
+      appendChild() {},
+      addEventListener(evt, fn) { this.listeners[evt] = fn; },
+    };
+    elements.set(id, el);
+    return el;
+  };
+  const ctx = vm.createContext({
+    document: {
+      getElementById: (id) => elements.get(id) || makeEl(id),
+      createElement: () => makeEl("tmp"),
+    },
+    window: { clearInterval() {}, setInterval() {}, setTimeout() {}, history: { replaceState() {} } },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    location: { hash: "", pathname: "/webhook/", origin: "https://adiintify.com", host: "adiintify.com", protocol: "https:", hostname: "adiintify.com" },
+    navigator: { clipboard: { writeText: async () => {} } },
+    fetch: async () => { fetchCalls += 1; throw new Error("should not auto-create"); },
+    URLSearchParams,
+    console,
+  });
+  vm.runInContext(readRepoFile("webhook/script.js"), ctx);
+  await new Promise((r) => setTimeout(r, 15));
+  assert.equal(fetchCalls, 0, "Webhook Bin must not auto-create on page load");
+  assert.equal(elements.get("connBadge").textContent, "Ready");
+  assert.equal(elements.get("copyUrlBtn").disabled, true);
+});
+
+test("webhook create: rate limits after 10 bins per IP", async () => {
+  const env = createMockWebhookEnv();
+  for (let i = 0; i < 10; i++) {
+    const r = await worker.fetch(
+      makeCfRequest("https://adiintify.com/api/webhook/create", {
+        method: "POST",
+        headers: { "cf-connecting-ip": "198.51.100.42" },
+      }),
+      env
+    );
+    assert.equal(r.status, 201);
+  }
+  const blocked = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/webhook/create", {
+      method: "POST",
+      headers: { "cf-connecting-ip": "198.51.100.42" },
+    }),
+    env
+  );
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("retry-after")) >= 1);
+});
+
+test("contact API: honest 503 when unconfigured, rejects honeypot/invalid, succeeds when Turnstile+Resend pass, rate limits at 5", async () => {
+  const validPayload = {
+    name: "Alice Smith",
+    company: "Acme Security",
+    email: "alice@example.com",
+    reason: "Role opportunity",
+    message: "Interested in discussing a Staff Security Engineer role.",
+    website: "",
+    turnstileToken: "tok-123",
+  };
+
+  // Unconfigured returns 503 (never fake success)
+  const uncfgEnv = createMockWebhookEnv();
+  const res503 = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.10" },
+      body: JSON.stringify(validPayload),
+    }),
+    uncfgEnv
+  );
+  assert.equal(res503.status, 503);
+
+  // Honeypot rejected
+  const resHp = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.11" },
+      body: JSON.stringify({ ...validPayload, website: "https://spam.example" }),
+    }),
+    uncfgEnv
+  );
+  assert.equal(resHp.status, 400);
+
+  // Configured + mocked fetch for Turnstile & Resend
+  const sent = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes("turnstile/v0/siteverify")) {
+      const ok = String(init.body).includes("tok-123");
+      return new Response(JSON.stringify({ success: ok }), { status: 200 });
+    }
+    if (String(url).includes("api.resend.com/emails")) {
+      sent.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ id: "em_1" }), { status: 200 });
+    }
+    throw new Error("Unexpected fetch: " + url);
+  };
+
+  try {
+    const cfgEnv = {
+      ...createMockWebhookEnv(),
+      CONTACT_TO_EMAIL: "owner@example.com",
+      CONTACT_FROM_EMAIL: "noreply@adiintify.com",
+      RESEND_API_KEY: "re_test_key",
+      TURNSTILE_SITE_KEY: "site_key",
+      TURNSTILE_SECRET_KEY: "secret_key",
+    };
+
+    // Bad turnstile rejected
+    const res403 = await worker.fetch(
+      makeCfRequest("https://adiintify.com/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.20" },
+        body: JSON.stringify({ ...validPayload, turnstileToken: "bad" }),
+      }),
+      cfgEnv
+    );
+    assert.equal(res403.status, 403);
+
+    // Valid submission succeeds with exact subject
+    const res200 = await worker.fetch(
+      makeCfRequest("https://adiintify.com/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.20" },
+        body: JSON.stringify(validPayload),
+      }),
+      cfgEnv
+    );
+    assert.equal(res200.status, 200);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to[0], "owner@example.com");
+    assert.equal(sent[0].subject, "adiintify.com contact: Role opportunity from Alice Smith");
+
+    // 4th..5th allowed, 6th rate-limited
+    for (let i = 0; i < 3; i++) {
+      const ok = await worker.fetch(
+        makeCfRequest("https://adiintify.com/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.20" },
+          body: JSON.stringify(validPayload),
+        }),
+        cfgEnv
+      );
+      assert.equal(ok.status, 200);
+    }
+    const res429 = await worker.fetch(
+      makeCfRequest("https://adiintify.com/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.20" },
+        body: JSON.stringify(validPayload),
+      }),
+      cfgEnv
+    );
+    assert.equal(res429.status, 429);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });
 
 test("password_generator: .hidden overrides .options-panel display:flex", () => {
@@ -894,5 +1129,5 @@ test("password_generator: .hidden overrides .options-panel display:flex", () => 
   assert.match(css, /\.hidden\s*\{\s*display:\s*none\s*!important;\s*\}/);
   const html = readRepoFile("password_generator/index.html");
   assert.match(html, /id="passphraseOptions"[^>]*\bhidden\b/);
-  assert.match(html, /<footer class="tool-footer">/);
+  assert.match(html, /<footer class="tool-footer" data-tool-footer>/);
 });

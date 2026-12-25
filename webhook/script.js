@@ -6,6 +6,7 @@
   const connBadge = document.getElementById("connBadge");
   const expiryLabel = document.getElementById("expiryLabel");
   const ingestUrlInput = document.getElementById("ingestUrlInput");
+  const createBinBtn = document.getElementById("createBinBtn");
   const copyUrlBtn = document.getElementById("copyUrlBtn");
   const copyCurlBtn = document.getElementById("copyCurlBtn");
   const copyViewerBtn = document.getElementById("copyViewerBtn");
@@ -228,10 +229,42 @@
     detailBody.textContent = prettyBody(ev.body);
   }
 
+  function setControlsEnabled(enabled) {
+    [
+      copyUrlBtn,
+      copyCurlBtn,
+      copyViewerBtn,
+      sendTestBtn,
+      refreshBtn,
+      clearBtn,
+      newBinBtn,
+      deleteBinBtn,
+    ].forEach((btn) => {
+      if (btn) btn.disabled = !enabled;
+    });
+    if (createBinBtn) {
+      createBinBtn.classList.toggle("hidden", enabled);
+    }
+  }
+
+  function showIdleState(message = "Click \"Create webhook bin\" to generate an isolated URL.") {
+    stopLiveConnections();
+    bin = null;
+    events = [];
+    selectedId = null;
+    renderEventList();
+    setBadge("Ready", true);
+    ingestUrlInput.value = "No active bin yet";
+    expiryLabel.textContent = "24h TTL once created";
+    setControlsEnabled(false);
+    setStatus(message);
+  }
+
   function updateBinHeader() {
     if (!bin) return;
     ingestUrlInput.value = bin.ingestUrl;
     expiryLabel.textContent = formatExpiry(bin.expiresAt);
+    setControlsEnabled(true);
   }
 
   function startLiveStream() {
@@ -313,9 +346,16 @@
     renderEventList();
     setBadge("Creating...", true);
     ingestUrlInput.value = "Creating bin...";
+    if (createBinBtn) createBinBtn.disabled = true;
 
     try {
       const res = await fetch("/api/webhook/create", { method: "POST" });
+      if (res.status === 429) {
+        const err = await res.json().catch(() => ({}));
+        showIdleState(err.error || "Rate limit reached. Please wait before creating another bin.");
+        setStatus(err.error || "Rate limit reached. Please wait before creating another bin.", "bad");
+        return;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       saveBin(data);
@@ -324,16 +364,17 @@
       startLiveStream();
     } catch {
       const isLocal = location.hostname === "127.0.0.1" || location.hostname === "localhost";
-      if (isLocal) {
-        setBadge("Local preview mode", true);
-        ingestUrlInput.value = "https://adiintify.com/wh/<generated-on-live-deploy>";
-        expiryLabel.textContent = "24h TTL on Cloudflare";
-        setStatus("Previewing UI locally. Push to Cloudflare Workers to create real SQLite Durable Object bins.");
-      } else {
+      showIdleState(
+        isLocal
+          ? "Local static preview cannot create Worker bins. Live deploy creates real SQLite Durable Object bins."
+          : "Could not create a webhook bin right now."
+      );
+      if (!isLocal) {
         setBadge("Unavailable", true);
-        ingestUrlInput.value = "Error creating bin";
         setStatus("Could not create a webhook bin right now.", "bad");
       }
+    } finally {
+      if (createBinBtn) createBinBtn.disabled = false;
     }
   }
 
@@ -415,6 +456,10 @@
     }
   });
 
+  if (createBinBtn) {
+    createBinBtn.addEventListener("click", () => createNewBin());
+  }
+
   newBinBtn.addEventListener("click", () => createNewBin());
 
   deleteBinBtn.addEventListener("click", async () => {
@@ -429,8 +474,7 @@
       // continue to clear locally
     }
     clearSavedBin();
-    setStatus("Bin deleted. Creating a fresh one...");
-    await createNewBin();
+    showIdleState("Bin deleted. Click \"Create webhook bin\" whenever you need a new one.");
   });
 
   function readBinFromHash() {
@@ -465,7 +509,9 @@
         return;
       }
       clearSavedBin();
-      setStatus("Shared bin link is invalid or expired. Creating a fresh bin...", "bad");
+      showIdleState("Shared bin link is invalid or expired. Click \"Create webhook bin\" to start a fresh one.");
+      setStatus("Shared bin link is invalid or expired.", "bad");
+      return;
     }
 
     const saved = loadSavedBin();
@@ -480,7 +526,7 @@
       }
       clearSavedBin();
     }
-    await createNewBin();
+    showIdleState();
   }
 
   init();

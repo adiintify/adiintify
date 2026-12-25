@@ -1,8 +1,87 @@
 const MAX_BODY_BYTES = 16384;
 const MAX_BIN_EVENTS = 50;
 const BIN_TTL_MS = 24 * 60 * 60 * 1000;
+const WEBHOOK_CREATE_LIMIT = 10;
+const WEBHOOK_CREATE_WINDOW_MS = 60 * 60 * 1000;
+const CONTACT_RATE_LIMIT = 5;
+const CONTACT_RATE_WINDOW_MS = 60 * 60 * 1000;
+const CONTACT_REASONS = new Set(["Role opportunity", "Speaking", "Collaboration", "Other"]);
+const EMAIL_RE = /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"']{2,}$/;
 const SENSITIVE_HEADERS = new Set(["authorization", "proxy-authorization", "cookie", "set-cookie"]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function sanitizeHeaderValue(value) {
+  return String(value || "").replace(/[\r\n]+/g, " ").trim();
+}
+
+async function checkRateLimit(env, bucket, ip, limit, windowMs) {
+  if (!env.WEBHOOK_BIN) return { allowed: true, retryAfter: 0 };
+  const ipHash = await sha256Hex(`rl:${bucket}:${ip || "unknown"}`);
+  const stub = env.WEBHOOK_BIN.get(env.WEBHOOK_BIN.idFromName(`__ratelimit__:${bucket}`));
+  const res = await stub.fetch("https://internal/__ratelimit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key: ipHash, limit, windowMs }),
+  });
+  return res.json();
+}
+
+async function verifyTurnstile(token, ip, secretKey) {
+  if (!token || !secretKey) return false;
+  const form = new URLSearchParams();
+  form.set("secret", secretKey);
+  form.set("response", token);
+  if (ip && ip !== "Unavailable") form.set("remoteip", ip);
+  try {
+    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: form.toString(),
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    return Boolean(data && data.success);
+  } catch {
+    return false;
+  }
+}
+
+async function sendContactEmail(env, payload) {
+  const toEmail = sanitizeHeaderValue(env.CONTACT_TO_EMAIL);
+  const fromEmail = sanitizeHeaderValue(env.CONTACT_FROM_EMAIL);
+  const apiKey = String(env.RESEND_API_KEY || "").trim();
+  if (!toEmail || !fromEmail || !apiKey) {
+    return { ok: false, unconfigured: true };
+  }
+
+  const subject = sanitizeHeaderValue(`adiintify.com contact: ${payload.reason} from ${payload.name}`);
+  const lines = [
+    `Name: ${payload.name}`,
+    `Company / Organisation: ${payload.company || "(not provided)"}`,
+    `Email: ${payload.email}`,
+    `Reason: ${payload.reason}`,
+    "",
+    "Message:",
+    payload.message,
+  ];
+
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: fromEmail,
+      to: [toEmail],
+      reply_to: payload.email,
+      subject,
+      text: lines.join("\n"),
+    }),
+  });
+
+  return { ok: res.ok, unconfigured: false, status: res.status };
+}
 
 function jsonResponse(payload, status = 200, extraHeaders = {}, isHead = false) {
   return new Response(isHead ? null : JSON.stringify(payload, null, 2), {
@@ -101,6 +180,11 @@ export class WebhookBin {
         body_truncated INTEGER NOT NULL,
         body_bytes INTEGER NOT NULL,
         edge_json TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS rate_limits (
+        key TEXT PRIMARY KEY,
+        count INTEGER NOT NULL,
+        reset_at INTEGER NOT NULL
       );
     `);
   }
@@ -203,6 +287,44 @@ export class WebhookBin {
     this.initSchema();
     const url = new URL(request.url);
     const internalPath = url.pathname;
+
+    // 0. Internal sliding-window rate limiter (used by /api/webhook/create and /api/contact)
+    if (internalPath === "/__ratelimit" && request.method === "POST") {
+      const { key, limit, windowMs } = await request.json();
+      const now = Date.now();
+      const rows = this.sql
+        .exec("SELECT count, reset_at FROM rate_limits WHERE key = ?", String(key))
+        .toArray();
+      if (rows.length === 0 || Number(rows[0].reset_at) <= now) {
+        const resetAt = now + Number(windowMs);
+        this.sql.exec(
+          "INSERT INTO rate_limits (key, count, reset_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET count = excluded.count, reset_at = excluded.reset_at",
+          String(key),
+          1,
+          resetAt
+        );
+        return jsonResponse({ allowed: true, remaining: Math.max(0, Number(limit) - 1), retryAfter: 0 });
+      }
+      const currentCount = Number(rows[0].count);
+      const resetAt = Number(rows[0].reset_at);
+      if (currentCount >= Number(limit)) {
+        return jsonResponse({
+          allowed: false,
+          remaining: 0,
+          retryAfter: Math.max(1, Math.ceil((resetAt - now) / 1000)),
+        });
+      }
+      this.sql.exec(
+        "UPDATE rate_limits SET count = ? WHERE key = ?",
+        currentCount + 1,
+        String(key)
+      );
+      return jsonResponse({
+        allowed: true,
+        remaining: Math.max(0, Number(limit) - currentCount - 1),
+        retryAfter: 0,
+      });
+    }
 
     // 1. Initialize a new bin (called only by Worker POST /api/webhook/create)
     if (internalPath === "/__init" && request.method === "POST") {
@@ -376,13 +498,128 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // --- Webhook Bin Creation ---
+    // --- Contact Form Configuration & Submission ---
+    if (path === "/api/contact/config") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return jsonResponse({ error: "Method Not Allowed" }, 405, { Allow: "GET, HEAD" });
+      }
+      const siteKey = String(env.TURNSTILE_SITE_KEY || "").trim();
+      const deliveryReady = Boolean(
+        sanitizeHeaderValue(env.CONTACT_TO_EMAIL) &&
+        sanitizeHeaderValue(env.CONTACT_FROM_EMAIL) &&
+        String(env.RESEND_API_KEY || "").trim() &&
+        String(env.TURNSTILE_SECRET_KEY || "").trim() &&
+        siteKey
+      );
+      return jsonResponse(
+        { configured: deliveryReady, turnstileSiteKey: siteKey },
+        200,
+        {},
+        request.method === "HEAD"
+      );
+    }
+
+    if (path === "/api/contact") {
+      if (request.method !== "POST") {
+        return jsonResponse({ error: "Method Not Allowed" }, 405, { Allow: "POST" });
+      }
+
+      const clientIp = request.headers.get("cf-connecting-ip") || "unknown";
+      const rl = await checkRateLimit(env, "contact", clientIp, CONTACT_RATE_LIMIT, CONTACT_RATE_WINDOW_MS);
+      if (!rl.allowed) {
+        return jsonResponse(
+          { error: "Too many messages sent. Please wait before trying again." },
+          429,
+          { "Retry-After": String(rl.retryAfter || 60) }
+        );
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return jsonResponse({ error: "Invalid JSON request body." }, 400);
+      }
+
+      // Honeypot check: reject silently if filled
+      if (String(body.website || "").trim().length > 0) {
+        return jsonResponse({ error: "Submission rejected." }, 400);
+      }
+
+      const name = String(body.name || "").trim();
+      const company = String(body.company || "").trim();
+      const email = String(body.email || "").trim();
+      const reason = String(body.reason || "").trim();
+      const message = String(body.message || "").trim();
+      const turnstileToken = String(body.turnstileToken || "").trim();
+
+      if (name.length < 2 || name.length > 100) {
+        return jsonResponse({ error: "Please enter your name (2 to 100 characters)." }, 400);
+      }
+      if (company.length > 120) {
+        return jsonResponse({ error: "Company name must be under 120 characters." }, 400);
+      }
+      if (email.length > 254 || !EMAIL_RE.test(email)) {
+        return jsonResponse({ error: "Please enter a valid email address." }, 400);
+      }
+      if (!CONTACT_REASONS.has(reason)) {
+        return jsonResponse({ error: "Please choose a valid reason." }, 400);
+      }
+      if (message.length < 10 || message.length > 3000) {
+        return jsonResponse({ error: "Message must be between 10 and 3000 characters." }, 400);
+      }
+
+      const secretKey = String(env.TURNSTILE_SECRET_KEY || "").trim();
+      if (
+        !secretKey ||
+        !sanitizeHeaderValue(env.CONTACT_TO_EMAIL) ||
+        !sanitizeHeaderValue(env.CONTACT_FROM_EMAIL) ||
+        !String(env.RESEND_API_KEY || "").trim()
+      ) {
+        return jsonResponse(
+          { error: "Contact form delivery is not configured yet. Please reach out on LinkedIn or GitHub." },
+          503
+        );
+      }
+
+      const turnstileOk = await verifyTurnstile(turnstileToken, clientIp, secretKey);
+      if (!turnstileOk) {
+        return jsonResponse({ error: "Verification check failed. Please complete Turnstile and retry." }, 403);
+      }
+
+      const delivery = await sendContactEmail(env, { name, company, email, reason, message });
+      if (!delivery.ok) {
+        return jsonResponse(
+          { error: "Message could not be delivered right now. Please try again later or message on LinkedIn." },
+          502
+        );
+      }
+
+      return jsonResponse({ ok: true, message: "Message sent. Thank you for reaching out." }, 200);
+    }
+
+    // --- Webhook Bin Creation (rate limited per hashed IP) ---
     if (path === "/api/webhook/create") {
       if (request.method !== "POST") {
         return jsonResponse({ error: "Method Not Allowed" }, 405, { Allow: "POST" });
       }
       if (!env.WEBHOOK_BIN) {
         return jsonResponse({ error: "Webhook storage binding unavailable." }, 503);
+      }
+      const clientIp = request.headers.get("cf-connecting-ip") || "unknown";
+      const rl = await checkRateLimit(
+        env,
+        "webhook-create",
+        clientIp,
+        WEBHOOK_CREATE_LIMIT,
+        WEBHOOK_CREATE_WINDOW_MS
+      );
+      if (!rl.allowed) {
+        return jsonResponse(
+          { error: "Too many bins created recently. Please wait before creating another." },
+          429,
+          { "Retry-After": String(rl.retryAfter || 60) }
+        );
       }
       const binId = crypto.randomUUID();
       const readToken = randomTokenHex(32);

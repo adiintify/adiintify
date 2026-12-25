@@ -55,8 +55,8 @@
   <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/fonts.css?v=2" />
 
-  <link rel="stylesheet" href="/styles.css?v=14" />
-  <script src="/app.js?v=11" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=15" />
+  <script src="/app.js?v=12" defer></script>
 </head>
 
 <body>
@@ -85,7 +85,7 @@
       <li><a href="#contact" data-section="contact"><span>08</span> Contact</a></li>
     </ul>
     <div class="outer-nav-resume">
-      <a class="btn btn-primary" href="#contact" data-resume-link>R&eacute;sum&eacute; &darr;</a>
+      <a class="btn btn-primary" href="#contact" data-request-resume>Request r&eacute;sum&eacute;</a>
     </div>
   </nav>
 
@@ -173,7 +173,7 @@
               </p>
 
               <div class="hero-actions">
-                <a class="btn btn-primary" href="#contact" data-resume-link>R&eacute;sum&eacute; &darr;</a>
+                <a class="btn btn-primary" href="#contact" data-request-resume>Request r&eacute;sum&eacute;</a>
                 <a class="btn btn-secondary" href="#tools">Explore Tools</a>
                 <a class="btn btn-ghost" href="#experience">Experience &rarr;</a>
               </div>
@@ -358,7 +358,7 @@
                   <span class="tag">Automation</span>
                 </div>
                 <h3>Automating IP Blocking on Cloudflare with a Slack Bot</h3>
-                <p class="post-meta">Feb 7, 2024 &middot; 5 min read</p>
+                <p class="post-meta">Feb 7, 2024 &middot; 6 min read</p>
                 <p>Streamlining edge response workflows by turning Slack commands into immediate Cloudflare blocks.</p>
                 <span class="card-cta">Read on Medium &rarr;</span>
               </a>
@@ -632,12 +632,62 @@
               <div>
                 <p class="eyebrow">08 / Contact</p>
                 <h2>Contact</h2>
-                <p>Reach out for discussions on Layer 7 security, cloud guardrails, speaking, or security engineering architecture.</p>
-                <p class="contact-email-note"><strong>Email:</strong> <a class="contact-email-link" href="mailto:complex@duck.com">complex@duck.com</a></p>
+                <p>Reach out for discussions on Layer 7 security, cloud guardrails, speaking, or security engineering architecture. Request a copy of my r&eacute;sum&eacute; using the form below.</p>
               </div>
 
+              <form class="contact-form" id="contactForm" novalidate>
+                <div class="form-grid-2">
+                  <div class="form-field">
+                    <label for="contactName">Name <span aria-hidden="true">*</span></label>
+                    <input type="text" id="contactName" name="name" required minlength="2" maxlength="100" autocomplete="name" placeholder="Your name" />
+                  </div>
+                  <div class="form-field">
+                    <label for="contactCompany">Company / Organisation</label>
+                    <input type="text" id="contactCompany" name="company" maxlength="120" autocomplete="organization" placeholder="Optional" />
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <div class="form-field">
+                    <label for="contactEmail">Email <span aria-hidden="true">*</span></label>
+                    <input type="email" id="contactEmail" name="email" required maxlength="254" autocomplete="email" placeholder="you@company.com" />
+                  </div>
+                  <div class="form-field">
+                    <label for="contactReason">Reason <span aria-hidden="true">*</span></label>
+                    <select id="contactReason" name="reason" required>
+                      <option value="Role opportunity">Role opportunity</option>
+                      <option value="Speaking">Speaking</option>
+                      <option value="Collaboration">Collaboration</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="contactMessage">Message <span aria-hidden="true">*</span></label>
+                  <textarea id="contactMessage" name="message" required minlength="10" maxlength="3000" rows="4" placeholder="Tell me a bit about what you are reaching out about..."></textarea>
+                </div>
+
+                <!-- Honeypot field for bot filtering -->
+                <div class="hp-field" aria-hidden="true">
+                  <label for="contactWebsite">Website</label>
+                  <input type="text" id="contactWebsite" name="website" tabindex="-1" autocomplete="off" />
+                </div>
+
+                <div class="turnstile-wrap is-hidden" id="turnstileWrap">
+                  <div id="turnstileWidget"></div>
+                </div>
+
+                <div class="form-submit-row">
+                  <button class="btn btn-primary" id="contactSubmitBtn" type="submit">Send message</button>
+                  <p class="form-privacy">Your details are only used to reply to this message.</p>
+                </div>
+
+                <p class="form-status" id="contactStatus" role="status" aria-live="polite"></p>
+              </form>
+
               <div class="contact-actions">
-                <a class="btn btn-primary" href="#contact" data-resume-link>R&eacute;sum&eacute; &darr;</a>
+                <a class="btn btn-primary" href="#contactForm" data-request-resume>Request r&eacute;sum&eacute;</a>
                 <a class="btn btn-secondary" href="https://www.linkedin.com/in/adiintify/" target="_blank" rel="noopener noreferrer">LinkedIn &rarr;</a>
                 <a class="btn btn-secondary" href="https://github.com/adiintify" target="_blank" rel="noopener noreferrer">GitHub &rarr;</a>
                 <a class="btn btn-secondary" href="https://spoofing.medium.com/" target="_blank" rel="noopener noreferrer">Medium &rarr;</a>
@@ -653,7 +703,7 @@
           <div class="footer-brand-col">
             <p>&copy; <span id="year">2026</span> Aditya Nama (adiintify).</p>
             <div class="footer-meta-links">
-              <a href="#contact" data-resume-link>R&eacute;sum&eacute; &darr;</a>
+              <a href="#contact" data-request-resume>Request r&eacute;sum&eacute;</a>
               <a href="https://github.com/adiintify" target="_blank" rel="noopener noreferrer">GitHub</a>
               <a href="https://www.linkedin.com/in/adiintify/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
               <a href="https://spoofing.medium.com/" target="_blank" rel="noopener noreferrer">Medium</a>

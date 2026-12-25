@@ -37,6 +37,13 @@
   Cache-Control: public, max-age=300, must-revalidate
 
 /
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; upgrade-insecure-requests
+  Cache-Control: public, max-age=300, must-revalidate
+
+/index.html
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; upgrade-insecure-requests
   Cache-Control: public, max-age=300, must-revalidate
 
 /fonts/*

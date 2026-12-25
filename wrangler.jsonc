@@ -20,6 +20,11 @@
       }
     ]
   },
+  "vars": {
+    "CONTACT_TO_EMAIL": "",
+    "CONTACT_FROM_EMAIL": "",
+    "TURNSTILE_SITE_KEY": ""
+  },
   "migrations": [
     {
       "tag": "v1",

@@ -349,20 +349,150 @@
     });
   }
 
-  // Résumé buttons (placeholder until owner supplies PDF URL)
-  document.querySelectorAll("[data-resume-link]").forEach((link) => {
+  // "Request résumé" links smoothly jump to the contact form and pre-select Role opportunity
+  document.querySelectorAll("[data-request-resume]").forEach((link) => {
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      if (outerNav && outerNav.contains(link)) {
-        setMenuOpen(false);
+      const fromMenu = Boolean(outerNav && outerNav.contains(link));
+      const reasonEl = document.getElementById("contactReason");
+      if (reasonEl) reasonEl.value = "Role opportunity";
+      scrollToSection("contact", fromMenu);
+      const nameEl = document.getElementById("contactName");
+      if (nameEl) {
+        window.setTimeout(() => nameEl.focus({ preventScroll: true }), 350);
       }
-      showToast("RESUME", "Résumé PDF coming soon. Email complex@duck.com or connect on LinkedIn.");
     });
   });
 
+  // Contact Form with Turnstile + Honest Server Delivery Feedback
+  const contactForm = document.getElementById("contactForm");
+  const contactStatus = document.getElementById("contactStatus");
+  const contactSubmitBtn = document.getElementById("contactSubmitBtn");
+  const turnstileWrap = document.getElementById("turnstileWrap");
+  const turnstileWidget = document.getElementById("turnstileWidget");
+
+  let contactConfigured = false;
+  let turnstileSiteKey = "";
+  let turnstileWidgetId = null;
+
+  function setContactStatus(msg, state = "") {
+    if (!contactStatus) return;
+    contactStatus.textContent = msg;
+    contactStatus.className = state ? `form-status is-${state}` : "form-status";
+  }
+
+  function renderTurnstile() {
+    if (!turnstileSiteKey || !turnstileWidget || !turnstileWrap) return;
+    if (!window.turnstile || typeof window.turnstile.render !== "function") return;
+    if (turnstileWidgetId !== null) return;
+    turnstileWrap.classList.remove("is-hidden");
+    turnstileWidgetId = window.turnstile.render(turnstileWidget, {
+      sitekey: turnstileSiteKey,
+      theme: "light",
+    });
+  }
+
+  async function initContactConfig() {
+    if (!contactForm) return;
+    const isLocal =
+      window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+    if (isLocal) {
+      return;
+    }
+    try {
+      const res = await fetch("/api/contact/config", { cache: "no-store" });
+      if (!res.ok) return;
+      const cfg = await res.json();
+      contactConfigured = Boolean(cfg.configured);
+      turnstileSiteKey = String(cfg.turnstileSiteKey || "").trim();
+      if (turnstileSiteKey && turnstileWrap) {
+        if (window.turnstile) {
+          renderTurnstile();
+        } else {
+          const script = document.createElement("script");
+          script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+          script.async = true;
+          script.defer = true;
+          script.addEventListener("load", renderTurnstile);
+          document.head.appendChild(script);
+        }
+      }
+    } catch {
+      // leave form unconfigured; submit handler will report honestly
+    }
+  }
+
+  if (contactForm) {
+    initContactConfig();
+
+    contactForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!contactForm.reportValidity()) return;
+
+      const isLocal =
+        window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+      if (isLocal) {
+        setContactStatus("Local preview cannot send emails. Deploy to Cloudflare Workers to submit.", "err");
+        return;
+      }
+
+      const payload = {
+        name: String(contactForm.elements.name.value || "").trim(),
+        company: String(contactForm.elements.company.value || "").trim(),
+        email: String(contactForm.elements.email.value || "").trim(),
+        reason: String(contactForm.elements.reason.value || "").trim(),
+        message: String(contactForm.elements.message.value || "").trim(),
+        website: String(contactForm.elements.website.value || "").trim(),
+        turnstileToken:
+          turnstileWidgetId !== null && window.turnstile
+            ? window.turnstile.getResponse(turnstileWidgetId) || ""
+            : "",
+      };
+
+      if (contactConfigured && turnstileSiteKey && !payload.turnstileToken) {
+        setContactStatus("Please complete the verification check before sending.", "err");
+        return;
+      }
+
+      if (contactSubmitBtn) {
+        contactSubmitBtn.disabled = true;
+        contactSubmitBtn.textContent = "Sending...";
+      }
+      setContactStatus("Sending message...");
+
+      try {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setContactStatus(data.error || "Could not send message. Please reach out on LinkedIn.", "err");
+          if (turnstileWidgetId !== null && window.turnstile) {
+            window.turnstile.reset(turnstileWidgetId);
+          }
+          return;
+        }
+        contactForm.reset();
+        if (turnstileWidgetId !== null && window.turnstile) {
+          window.turnstile.reset(turnstileWidgetId);
+        }
+        setContactStatus(data.message || "Message sent. Thank you for reaching out.", "ok");
+      } catch {
+        setContactStatus("Network error sending message. Please try again or reach out on LinkedIn.", "err");
+      } finally {
+        if (contactSubmitBtn) {
+          contactSubmitBtn.disabled = false;
+          contactSubmitBtn.textContent = "Send message";
+        }
+      }
+    });
+  }
+
   // Deterministic anchor navigation across menu, side rail, header, and hero CTAs
   document.querySelectorAll('a[href^="#"]').forEach((link) => {
-    if (link.hasAttribute("data-resume-link")) return;
+    if (link.hasAttribute("data-request-resume")) return;
     const href = link.getAttribute("href");
     if (!href || href === "#" || href === "#main") return;
     const id = href.slice(1);

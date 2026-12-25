@@ -129,12 +129,12 @@ code {
   to { transform: scaleX(1); }
 }
 
-/* Non-blocking Toast */
+/* Non-blocking Toast (top-center below header so it never overlaps footer or pill) */
 .game-toast {
   position: fixed;
-  bottom: 1.5rem;
+  top: 82px;
   left: 50%;
-  transform: translate(-50%, 24px);
+  transform: translate(-50%, -18px);
   z-index: 260;
   background: var(--bg-dark);
   color: #f4f7ff;
@@ -356,8 +356,8 @@ body.menu-open .outer-nav {
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
-    min-height: 30px;
-    padding: 0.15rem 0;
+    min-height: 44px;
+    padding: 0.2rem 0;
     font-family: var(--font-mono);
     font-size: 0.72rem;
     font-weight: 700;
@@ -511,10 +511,10 @@ body.menu-open .outer-nav {
    Hero & Stat Strip (Compact, visible immediately)
    ========================================================= */
 .hero {
-  padding: 2.25rem 0 2rem;
+  padding: 1.5rem 0 1.4rem;
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
+  gap: 1.25rem;
   scroll-margin-top: 76px;
 }
 
@@ -528,8 +528,8 @@ body.menu-open .outer-nav {
    ========================================================= */
 .visitor-widget {
   position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
   z-index: 65;
   display: flex;
   flex-direction: column;
@@ -825,11 +825,11 @@ body.menu-open .outer-nav {
 }
 
 .hero-subtitle {
-  font-size: 1.12rem;
+  font-size: 1.08rem;
   color: #fffdf7;
   text-shadow: 1px 1px 0 rgba(20, 24, 36, 0.65);
   max-width: 700px;
-  margin-bottom: 1.4rem;
+  margin-bottom: 1.05rem;
 }
 
 .hero-subtitle strong {
@@ -840,8 +840,8 @@ body.menu-open .outer-nav {
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1.35rem;
+  gap: 0.7rem;
+  margin-bottom: 1rem;
 }
 
 .btn {
@@ -912,8 +912,8 @@ body.menu-open .outer-nav {
 .social-link {
   display: inline-flex;
   align-items: center;
-  min-height: 38px;
-  padding: 0.28rem 0.7rem;
+  min-height: 44px;
+  padding: 0.35rem 0.8rem;
   border-radius: 6px;
   color: #fffdf7;
   background: rgba(20, 24, 36, 0.34);
@@ -976,7 +976,7 @@ body.menu-open .outer-nav {
    Sections & Cards
    ========================================================= */
 .section {
-  padding: 3.75rem 0;
+  padding: 3rem 0;
   border-top: 2px solid rgba(20, 24, 36, 0.22);
   scroll-margin-top: 76px;
 }
@@ -1342,13 +1342,109 @@ body.menu-open .outer-nav {
   display: flex;
   flex-wrap: wrap;
   gap: 0.7rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed rgba(20, 24, 36, 0.24);
+}
+
+/* Contact Form */
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.form-field label {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  border: 2px solid var(--ink);
+  background: #fffdf7;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.form-field textarea {
+  resize: vertical;
+  min-height: 112px;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  border-color: var(--brick);
+}
+
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.turnstile-wrap {
+  min-height: 65px;
+}
+
+.form-submit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.form-privacy {
+  font-size: 0.8rem;
+  color: var(--text-subtle);
+}
+
+.form-status {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  min-height: 1.2rem;
+  color: var(--ink);
+}
+
+.form-status.is-ok {
+  color: var(--green-dark);
+}
+
+.form-status.is-err {
+  color: var(--red);
 }
 
 /* Footer (Ground / Brick accent, all 7 tools listed) */
 .site-footer {
   background: var(--brick);
   border-top: 3px solid var(--ink);
-  padding: 2rem 0 2.5rem;
+  padding: 2rem 0 calc(4.75rem + env(safe-area-inset-bottom));
   font-size: 0.86rem;
   font-weight: 600;
   color: #fffdf7;
@@ -1378,7 +1474,7 @@ body.menu-open .outer-nav {
 .footer-meta-links a {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   color: #fffdf7;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1409,13 +1505,13 @@ body.menu-open .outer-nav {
 .footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 1.15rem;
+  gap: 0.1rem 1.15rem;
 }
 
 .footer-links a {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   color: #fffdf7;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1432,8 +1528,8 @@ body.menu-open .outer-nav {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 30px;
-  padding: 0.16rem 0.55rem;
+  min-height: 44px;
+  padding: 0.2rem 0.75rem;
   border-radius: 6px;
   background: rgba(20, 24, 36, 0.32);
   color: #fffdf7;
@@ -1530,7 +1626,8 @@ body.menu-open .outer-nav {
     display: inline;
   }
 
-  .cards-2 {
+  .cards-2,
+  .form-grid-2 {
     grid-template-columns: 1fr;
   }
 
@@ -1585,8 +1682,8 @@ body.menu-open .outer-nav {
   }
 
   .visitor-widget {
-    right: 0.9rem;
-    bottom: 0.9rem;
+    right: max(0.9rem, env(safe-area-inset-right));
+    bottom: max(0.9rem, env(safe-area-inset-bottom));
   }
 
   .visitor-drawer {
@@ -1605,11 +1702,11 @@ body.menu-open .outer-nav {
   }
 
   .game-toast {
-    bottom: 4.75rem;
+    top: 78px;
   }
 
   .site-footer {
-    padding-bottom: 5rem;
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
 }
 
