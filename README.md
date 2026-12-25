@@ -3,8 +3,14 @@
 **Lead Security Engineer at Flipkart**, focused on **Layer 7 Security**, **Cloud & Application Security**, and **AWS CDK**.
 
 - 🌐 **Portfolio:** [adiintify.com](https://adiintify.com) (also reachable via [adityanama.com](https://adityanama.com))
-- 🔐 **Password Generator:** [adiintify.com/password_generator/](https://adiintify.com/password_generator/): client-side CSPRNG password & passphrase tool
-- 🤖 **Adiintify Bot:** [adiintify.com/bot/](https://adiintify.com/bot/): interactive retro terminal Q&A
+- 🛠️ **Live Security Tools:**
+  - [Webhook Bin](https://adiintify.com/webhook/): isolated SQLite Durable Object request logger with WebSocket live stream
+  - [HTTP & TLS Inspector](https://adiintify.com/inspect/): stateless `httpbin`-lite on Cloudflare Workers
+  - [JWT Decoder & Auditor](https://adiintify.com/jwt/): offline (`connect-src 'none'`) token checks
+  - [Headers & CSP Builder](https://adiintify.com/csp/): response header grader & Cloudflare/Nginx generator
+  - [CIDR & Subnet Calculator](https://adiintify.com/cidr/): IPv4 subnetting with AWS VPC reserved IP breakdown
+  - [Hash & Encoding Lab](https://adiintify.com/encode/): UTF-8 codecs + Web Crypto SHA/HMAC
+  - [Password Generator](https://adiintify.com/password_generator/): CSPRNG password & passphrase generator
 - 📫 **Email:** [complex@duck.com](mailto:complex@duck.com)
 - 🧩 **Community:** AWS Community Builder · DEF CON Delhi Group (DC9111) Core Team · NULLCON & BSides Delhi Volunteer
 

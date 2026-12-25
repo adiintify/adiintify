@@ -8,6 +8,7 @@
   const ingestUrlInput = document.getElementById("ingestUrlInput");
   const copyUrlBtn = document.getElementById("copyUrlBtn");
   const copyCurlBtn = document.getElementById("copyCurlBtn");
+  const copyViewerBtn = document.getElementById("copyViewerBtn");
   const sendTestBtn = document.getElementById("sendTestBtn");
   const refreshBtn = document.getElementById("refreshBtn");
   const clearBtn = document.getElementById("clearBtn");
@@ -27,7 +28,6 @@
   const detailQuery = document.getElementById("detailQuery");
   const detailBodyMeta = document.getElementById("detailBodyMeta");
   const detailBody = document.getElementById("detailBody");
-  const detailEdge = document.getElementById("detailEdge");
 
   let bin = null;
   let events = [];
@@ -201,10 +201,14 @@
     copyDetailBtn.disabled = false;
 
     detailSummary.textContent = "";
+    const edge = ev.edge || {};
+    const loc = [edge.city, edge.country].filter(Boolean).join(", ");
+    const sourceLine = [edge.ip, edge.asn, loc, edge.colo].filter(Boolean).join(" | ") || "Unavailable";
     addKvRow(detailSummary, "Event ID", ev.id);
     addKvRow(detailSummary, "Received", ev.receivedAt);
     addKvRow(detailSummary, "Method", ev.method);
     addKvRow(detailSummary, "Path", ev.path || "/");
+    addKvRow(detailSummary, "Source", sourceLine);
 
     detailHeaders.textContent = "";
     const headerKeys = Object.keys(ev.headers || {}).sort();
@@ -222,13 +226,6 @@
       ? `(${ev.bodyBytes} bytes, truncated at 16 KB)`
       : `(${ev.bodyBytes || 0} bytes)`;
     detailBody.textContent = prettyBody(ev.body);
-
-    detailEdge.textContent = "";
-    const edge = ev.edge || {};
-    addKvRow(detailEdge, "Source IP", edge.ip || "Unavailable");
-    addKvRow(detailEdge, "ASN / Network", [edge.asn, edge.asOrganization].filter(Boolean).join(" | ") || "Unavailable");
-    addKvRow(detailEdge, "Location", [edge.city, edge.region, edge.country].filter(Boolean).join(", ") || "Unavailable");
-    addKvRow(detailEdge, "Edge / TLS", [edge.colo, edge.httpProtocol, edge.tlsVersion].filter(Boolean).join(" | ") || "Unavailable");
   }
 
   function updateBinHeader() {
@@ -363,6 +360,15 @@
     copyText(cmd, copyCurlBtn);
   });
 
+  if (copyViewerBtn) {
+    copyViewerBtn.addEventListener("click", () => {
+      if (!bin) return;
+      const viewerUrl = `${location.origin}/webhook/#bin=${encodeURIComponent(bin.binId)}&token=${encodeURIComponent(bin.readToken)}`;
+      copyText(viewerUrl, copyViewerBtn);
+      setStatus("Copied private viewer link. Token stays in the # fragment (not sent to servers).", "ok");
+    });
+  }
+
   copyDetailBtn.addEventListener("click", () => {
     const active = events.find((e) => e.id === selectedId);
     if (active) copyText(JSON.stringify(active, null, 2), copyDetailBtn);
@@ -427,7 +433,41 @@
     await createNewBin();
   });
 
+  function readBinFromHash() {
+    if (!location.hash || location.hash.length < 2) return null;
+    const params = new URLSearchParams(location.hash.slice(1));
+    const binId = params.get("bin");
+    const readToken = params.get("token");
+    if (!binId || !readToken) return null;
+    // Remove token from address bar once imported
+    try {
+      window.history.replaceState(null, "", location.pathname);
+    } catch {
+      // ignore
+    }
+    return {
+      binId,
+      readToken,
+      ingestUrl: `${location.origin}/wh/${binId}`,
+      expiresAt: "",
+    };
+  }
+
   async function init() {
+    const shared = readBinFromHash();
+    if (shared) {
+      saveBin(shared);
+      updateBinHeader();
+      const ok = await fetchEvents(true);
+      if (ok) {
+        setStatus("Opened shared webhook bin.", "ok");
+        startLiveStream();
+        return;
+      }
+      clearSavedBin();
+      setStatus("Shared bin link is invalid or expired. Creating a fresh bin...", "bad");
+    }
+
     const saved = loadSavedBin();
     if (saved) {
       bin = saved;

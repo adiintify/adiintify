@@ -1,3 +1,5 @@
 /password-generator /password_generator/ 301
 /pwd /password_generator/ 301
-/chat /bot/ 301
+/chat / 301
+/bot / 301
+/bot/ / 301

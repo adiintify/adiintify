@@ -20,10 +20,12 @@ function jsonResponse(payload, status = 200, extraHeaders = {}, isHead = false) 
 
 function getEdgeInfo(request) {
   const cf = request.cf || {};
+  const rawOrg = String(cf.asOrganization || "Unknown network");
+  const cleanOrg = rawOrg.replace(/[,;\s]+$/, "").trim() || "Unknown network";
   return {
     ip: request.headers.get("cf-connecting-ip") || "Unavailable",
     asn: cf.asn ? `AS${cf.asn}` : "Unknown",
-    asOrganization: cf.asOrganization || "Unknown network",
+    asOrganization: cleanOrg,
     city: cf.city || "",
     region: cf.region || "",
     country: cf.country || "",

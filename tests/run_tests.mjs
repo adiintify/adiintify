@@ -18,7 +18,6 @@ const HTML_FILES = [
   "cidr/index.html",
   "encode/index.html",
   "password_generator/index.html",
-  "bot/index.html",
 ];
 
 const JS_FILES = [
@@ -31,7 +30,6 @@ const JS_FILES = [
   "cidr/script.js",
   "encode/script.js",
   "password_generator/script.js",
-  "bot/scc.js",
 ];
 
 const CSS_FILES = [
@@ -40,7 +38,6 @@ const CSS_FILES = [
   "fonts.css",
   "webhook/style.css",
   "password_generator/style.css",
-  "bot/sty.css",
 ];
 
 function readRepoFile(rel) {
@@ -52,7 +49,7 @@ function makeCfRequest(url, options = {}) {
   Object.defineProperty(req, "cf", {
     value: {
       asn: 13335,
-      asOrganization: "Cloudflare, Inc.",
+      asOrganization: "Cloudflare, Inc.,",
       city: "Bengaluru",
       region: "Karnataka",
       country: "IN",
@@ -90,6 +87,7 @@ test("worker: GET /api/whoami returns edge telemetry and strict headers", async 
   const body = await res.json();
   assert.equal(body.ip, "203.0.113.7");
   assert.equal(body.asn, "AS13335");
+  assert.equal(body.asOrganization, "Cloudflare, Inc.");
   assert.equal(body.city, "Bengaluru");
   assert.equal(body.colo, "BLR");
   assert.equal(body.tlsVersion, "TLSv1.3");
@@ -183,7 +181,7 @@ test("worker: delegates non-API requests to ASSETS binding", async () => {
 // 2. Security, Style & Asset Integrity Tests
 // =========================================================
 test("hygiene: zero em dashes, zero inline handlers/styles, zero external fonts, zero innerHTML code", () => {
-  const allFiles = [...HTML_FILES, ...JS_FILES, ...CSS_FILES, "_headers", "README.md", "bot/README.md"];
+  const allFiles = [...HTML_FILES, ...JS_FILES, ...CSS_FILES, "_headers", "README.md"];
   for (const rel of allFiles) {
     const content = readRepoFile(rel);
     assert.doesNotMatch(content, /—|&mdash;/, `${rel} contains an em dash`);
@@ -261,7 +259,7 @@ test("internal links & assets: every local href/src resolves on disk", () => {
 test("sitemap.xml: every URL corresponds to an existing page", () => {
   const xml = readRepoFile("sitemap.xml");
   const locs = [...xml.matchAll(/<loc>https:\/\/adiintify\.com(\/[^<]*)<\/loc>/g)].map((m) => m[1]);
-  assert.ok(locs.length >= 8, "Expected all tool pages in sitemap.xml");
+  assert.ok(locs.length >= 7, "Expected all public pages in sitemap.xml");
   for (const loc of locs) {
     const target = loc === "/" ? path.join(ROOT, "index.html") : path.join(ROOT, loc.slice(1), "index.html");
     assert.ok(fs.existsSync(target), `Sitemap URL missing on disk: ${loc}`);
@@ -284,14 +282,10 @@ test("index.html: JSON-LD valid and nav sections match data-spy ids", () => {
   }
 });
 
-test("bot: every data-topic button maps to a handled alias or switch case", () => {
-  const botHtml = readRepoFile("bot/index.html");
-  const botJs = readRepoFile("bot/scc.js");
-  const topics = [...botHtml.matchAll(/data-topic="([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(topics.length >= 10);
-  for (const topic of topics) {
-    const handled = botJs.includes(`case "${topic}"`) || botJs.includes(`"${topic}"`) || botJs.includes(`${topic.toLowerCase()}:`);
-    assert.ok(handled, `Bot button topic "${topic}" not handled in bot/scc.js`);
+test("no stale /bot/ references remain in HTML pages or README", () => {
+  for (const rel of [...HTML_FILES, "README.md", "sitemap.xml"]) {
+    const content = readRepoFile(rel);
+    assert.doesNotMatch(content, /href="\/bot\/"|adiintify\.com\/bot\//i, `${rel} still links to removed /bot/`);
   }
 });
 
