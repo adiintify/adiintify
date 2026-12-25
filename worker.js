@@ -1,17 +1,72 @@
 const MAX_BODY_BYTES = 16384;
+const MAX_CONTACT_BODY_BYTES = 16384;
 const MAX_BIN_EVENTS = 50;
 const BIN_TTL_MS = 24 * 60 * 60 * 1000;
 const WEBHOOK_CREATE_LIMIT = 10;
 const WEBHOOK_CREATE_WINDOW_MS = 60 * 60 * 1000;
 const CONTACT_RATE_LIMIT = 5;
 const CONTACT_RATE_WINDOW_MS = 60 * 60 * 1000;
-const CONTACT_REASONS = new Set(["Role opportunity", "Speaking", "Collaboration", "Other"]);
+const CONTACT_REASONS = new Set([
+  "Résumé request",
+  "Role opportunity",
+  "Speaking",
+  "Collaboration",
+  "Other",
+]);
 const EMAIL_RE = /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"']{2,}$/;
 const SENSITIVE_HEADERS = new Set(["authorization", "proxy-authorization", "cookie", "set-cookie"]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function sanitizeHeaderValue(value) {
   return String(value || "").replace(/[\r\n]+/g, " ").trim();
+}
+
+function encodeMimeHeaderWord(text) {
+  const clean = sanitizeHeaderValue(text);
+  if (/^[\x20-\x7E]*$/.test(clean)) return clean;
+  const bytes = new TextEncoder().encode(clean);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return `=?UTF-8?B?${btoa(binary)}?=`;
+}
+
+function formatTimestamps(date = new Date()) {
+  const utc = date.toISOString().replace("T", " ").replace(/\.\d{3}Z$/, " UTC");
+  const ist = `${new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  }).format(date)} IST`;
+  return { ist, utc };
+}
+
+function buildContactMime({ from, to, replyToEmail, replyToName, subject, textBody, date }) {
+  const safeFrom = sanitizeHeaderValue(from);
+  const safeTo = sanitizeHeaderValue(to);
+  const safeReplyEmail = sanitizeHeaderValue(replyToEmail);
+  const safeReplyName = encodeMimeHeaderWord(sanitizeHeaderValue(replyToName).replace(/["<>]/g, ""));
+  const encodedSubject = encodeMimeHeaderWord(subject);
+  const msgId = `<${crypto.randomUUID()}@adiintify.com>`;
+
+  const headers = [
+    `From: adiintify.com contact <${safeFrom}>`,
+    `To: <${safeTo}>`,
+    `Reply-To: "${safeReplyName}" <${safeReplyEmail}>`,
+    `Subject: ${encodedSubject}`,
+    `Date: ${date.toUTCString()}`,
+    `Message-ID: ${msgId}`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: 8bit",
+  ];
+  return `${headers.join("\r\n")}\r\n\r\n${textBody}`;
 }
 
 async function checkRateLimit(env, bucket, ip, limit, windowMs) {
@@ -47,40 +102,56 @@ async function verifyTurnstile(token, ip, secretKey) {
 }
 
 async function sendContactEmail(env, payload) {
-  const toEmail = sanitizeHeaderValue(env.CONTACT_TO_EMAIL);
-  const fromEmail = sanitizeHeaderValue(env.CONTACT_FROM_EMAIL);
-  const apiKey = String(env.RESEND_API_KEY || "").trim();
-  if (!toEmail || !fromEmail || !apiKey) {
+  const toEmail = sanitizeHeaderValue(env.CONTACT_TO);
+  const fromEmail = sanitizeHeaderValue(env.CONTACT_FROM);
+  if (!env.CONTACT_EMAIL || typeof env.CONTACT_EMAIL.send !== "function" || !toEmail || !fromEmail) {
     return { ok: false, unconfigured: true };
   }
 
+  const now = new Date();
+  const { ist, utc } = formatTimestamps(now);
   const subject = sanitizeHeaderValue(`adiintify.com contact: ${payload.reason} from ${payload.name}`);
   const lines = [
     `Name: ${payload.name}`,
     `Company / Organisation: ${payload.company || "(not provided)"}`,
     `Email: ${payload.email}`,
     `Reason: ${payload.reason}`,
+    `Submitted (IST): ${ist}`,
+    `Submitted (UTC): ${utc}`,
     "",
     "Message:",
     payload.message,
   ];
-
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: fromEmail,
-      to: [toEmail],
-      reply_to: payload.email,
-      subject,
-      text: lines.join("\n"),
-    }),
+  const rawMime = buildContactMime({
+    from: fromEmail,
+    to: toEmail,
+    replyToEmail: payload.email,
+    replyToName: payload.name,
+    subject,
+    textBody: lines.join("\r\n"),
+    date: now,
   });
 
-  return { ok: res.ok, unconfigured: false, status: res.status };
+  try {
+    const cfEmail = await import("cloudflare:email");
+    const msg = new cfEmail.EmailMessage(fromEmail, toEmail, rawMime);
+    await env.CONTACT_EMAIL.send(msg);
+  } catch (err) {
+    // Allow dependency-injected mock binding in Node.js unit tests without cloudflare:email
+    if (err && err.code === "ERR_UNSUPPORTED_ESM_URL_SCHEME") {
+      await env.CONTACT_EMAIL.send({
+        from: fromEmail,
+        to: toEmail,
+        replyTo: payload.email,
+        subject,
+        raw: rawMime,
+      });
+    } else {
+      return { ok: false, unconfigured: false };
+    }
+  }
+
+  return { ok: true, unconfigured: false };
 }
 
 function jsonResponse(payload, status = 200, extraHeaders = {}, isHead = false) {
@@ -498,16 +569,17 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    // --- Contact Form Configuration & Submission ---
+    // --- Contact Form Configuration & Submission (Cloudflare Email Routing + send_email) ---
     if (path === "/api/contact/config") {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return jsonResponse({ error: "Method Not Allowed" }, 405, { Allow: "GET, HEAD" });
       }
       const siteKey = String(env.TURNSTILE_SITE_KEY || "").trim();
       const deliveryReady = Boolean(
-        sanitizeHeaderValue(env.CONTACT_TO_EMAIL) &&
-        sanitizeHeaderValue(env.CONTACT_FROM_EMAIL) &&
-        String(env.RESEND_API_KEY || "").trim() &&
+        env.CONTACT_EMAIL &&
+        typeof env.CONTACT_EMAIL.send === "function" &&
+        sanitizeHeaderValue(env.CONTACT_TO) &&
+        sanitizeHeaderValue(env.CONTACT_FROM) &&
         String(env.TURNSTILE_SECRET_KEY || "").trim() &&
         siteKey
       );
@@ -524,6 +596,17 @@ export default {
         return jsonResponse({ error: "Method Not Allowed" }, 405, { Allow: "POST" });
       }
 
+      // Same-origin enforcement
+      const origin = request.headers.get("origin");
+      if (!origin || origin !== url.origin) {
+        return jsonResponse({ error: "Cross-origin submissions are not permitted." }, 403);
+      }
+
+      const contentType = (request.headers.get("content-type") || "").toLowerCase();
+      if (!contentType.includes("application/json")) {
+        return jsonResponse({ error: "Expected application/json request body." }, 415);
+      }
+
       const clientIp = request.headers.get("cf-connecting-ip") || "unknown";
       const rl = await checkRateLimit(env, "contact", clientIp, CONTACT_RATE_LIMIT, CONTACT_RATE_WINDOW_MS);
       if (!rl.allowed) {
@@ -534,30 +617,43 @@ export default {
         );
       }
 
+      let rawBytes;
+      try {
+        rawBytes = new Uint8Array(await request.arrayBuffer());
+      } catch {
+        return jsonResponse({ error: "Could not read request body." }, 400);
+      }
+      if (rawBytes.byteLength > MAX_CONTACT_BODY_BYTES) {
+        return jsonResponse({ error: "Request body is too large." }, 413);
+      }
+
       let body;
       try {
-        body = await request.json();
+        body = JSON.parse(new TextDecoder("utf-8").decode(rawBytes));
       } catch {
         return jsonResponse({ error: "Invalid JSON request body." }, 400);
       }
-
-      // Honeypot check: reject silently if filled
-      if (String(body.website || "").trim().length > 0) {
-        return jsonResponse({ error: "Submission rejected." }, 400);
+      if (!body || typeof body !== "object") {
+        return jsonResponse({ error: "Invalid JSON payload." }, 400);
       }
 
-      const name = String(body.name || "").trim();
-      const company = String(body.company || "").trim();
-      const email = String(body.email || "").trim();
-      const reason = String(body.reason || "").trim();
+      // Honeypot check: silently drop bot submissions without sending or logging
+      if (String(body.website || "").trim().length > 0) {
+        return jsonResponse({ ok: true, message: "Message sent. Thank you for reaching out." }, 200);
+      }
+
+      const name = sanitizeHeaderValue(body.name);
+      const company = sanitizeHeaderValue(body.company);
+      const email = sanitizeHeaderValue(body.email);
+      const reason = sanitizeHeaderValue(body.reason);
       const message = String(body.message || "").trim();
       const turnstileToken = String(body.turnstileToken || "").trim();
 
       if (name.length < 2 || name.length > 100) {
         return jsonResponse({ error: "Please enter your name (2 to 100 characters)." }, 400);
       }
-      if (company.length > 120) {
-        return jsonResponse({ error: "Company name must be under 120 characters." }, 400);
+      if (company.length > 100) {
+        return jsonResponse({ error: "Company name must be under 100 characters." }, 400);
       }
       if (email.length > 254 || !EMAIL_RE.test(email)) {
         return jsonResponse({ error: "Please enter a valid email address." }, 400);
@@ -565,16 +661,17 @@ export default {
       if (!CONTACT_REASONS.has(reason)) {
         return jsonResponse({ error: "Please choose a valid reason." }, 400);
       }
-      if (message.length < 10 || message.length > 3000) {
-        return jsonResponse({ error: "Message must be between 10 and 3000 characters." }, 400);
+      if (message.length < 10 || message.length > 5000) {
+        return jsonResponse({ error: "Message must be between 10 and 5000 characters." }, 400);
       }
 
       const secretKey = String(env.TURNSTILE_SECRET_KEY || "").trim();
       if (
         !secretKey ||
-        !sanitizeHeaderValue(env.CONTACT_TO_EMAIL) ||
-        !sanitizeHeaderValue(env.CONTACT_FROM_EMAIL) ||
-        !String(env.RESEND_API_KEY || "").trim()
+        !env.CONTACT_EMAIL ||
+        typeof env.CONTACT_EMAIL.send !== "function" ||
+        !sanitizeHeaderValue(env.CONTACT_TO) ||
+        !sanitizeHeaderValue(env.CONTACT_FROM)
       ) {
         return jsonResponse(
           { error: "Contact form delivery is not configured yet. Please reach out on LinkedIn or GitHub." },
@@ -590,7 +687,7 @@ export default {
       const delivery = await sendContactEmail(env, { name, company, email, reason, message });
       if (!delivery.ok) {
         return jsonResponse(
-          { error: "Message could not be delivered right now. Please try again later or message on LinkedIn." },
+          { error: "Message could not be delivered right now. Please try again later or reach out on LinkedIn." },
           502
         );
       }

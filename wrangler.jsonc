@@ -20,10 +20,14 @@
       }
     ]
   },
+  "send_email": [
+    {
+      "name": "CONTACT_EMAIL",
+      "destination_address": "complex@duck.com"
+    }
+  ],
   "vars": {
-    "CONTACT_TO_EMAIL": "",
-    "CONTACT_FROM_EMAIL": "",
-    "TURNSTILE_SITE_KEY": ""
+    "CONTACT_FROM": "contact@adiintify.com"
   },
   "migrations": [
     {

@@ -349,13 +349,13 @@
     });
   }
 
-  // "Request résumé" links smoothly jump to the contact form and pre-select Role opportunity
+  // "Request résumé" links smoothly jump to the contact form and pre-select Résumé request
   document.querySelectorAll("[data-request-resume]").forEach((link) => {
     link.addEventListener("click", (event) => {
       event.preventDefault();
       const fromMenu = Boolean(outerNav && outerNav.contains(link));
       const reasonEl = document.getElementById("contactReason");
-      if (reasonEl) reasonEl.value = "Role opportunity";
+      if (reasonEl) reasonEl.value = "Résumé request";
       scrollToSection("contact", fromMenu);
       const nameEl = document.getElementById("contactName");
       if (nameEl) {

@@ -1014,41 +1014,94 @@ test("webhook create: rate limits after 10 bins per IP", async () => {
   assert.ok(Number(blocked.headers.get("retry-after")) >= 1);
 });
 
-test("contact API: honest 503 when unconfigured, rejects honeypot/invalid, succeeds when Turnstile+Resend pass, rate limits at 5", async () => {
+test("contact API: honest 503 when unconfigured, rejects cross-origin/invalid, silently drops honeypot, sends MIME with Reply-To + IST/UTC, rate limits at 5", async () => {
   const validPayload = {
     name: "Alice Smith",
     company: "Acme Security",
     email: "alice@example.com",
-    reason: "Role opportunity",
-    message: "Interested in discussing a Staff Security Engineer role.",
+    reason: "Résumé request",
+    message: "TEST-FORM-001: Interested in discussing a Staff Security Engineer role.",
     website: "",
     turnstileToken: "tok-123",
   };
 
-  // Unconfigured returns 503 (never fake success)
+  // Cross-origin rejected
   const uncfgEnv = createMockWebhookEnv();
+  const resCross = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/contact", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://evil.example",
+        "cf-connecting-ip": "203.0.113.9",
+      },
+      body: JSON.stringify(validPayload),
+    }),
+    uncfgEnv
+  );
+  assert.equal(resCross.status, 403);
+
+  // Oversized body rejected
+  const resBig = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/contact", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://adiintify.com",
+        "cf-connecting-ip": "203.0.113.8",
+      },
+      body: JSON.stringify({ ...validPayload, message: "X".repeat(20000) }),
+    }),
+    uncfgEnv
+  );
+  assert.equal(resBig.status, 413);
+
+  // Unconfigured returns 503 (never fake success)
   const res503 = await worker.fetch(
     makeCfRequest("https://adiintify.com/api/contact", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.10" },
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://adiintify.com",
+        "cf-connecting-ip": "203.0.113.10",
+      },
       body: JSON.stringify(validPayload),
     }),
     uncfgEnv
   );
   assert.equal(res503.status, 503);
 
-  // Honeypot rejected
-  const resHp = await worker.fetch(
+  // Invalid email rejected with clear error
+  const resBadEmail = await worker.fetch(
     makeCfRequest("https://adiintify.com/api/contact", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.11" },
-      body: JSON.stringify({ ...validPayload, website: "https://spam.example" }),
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://adiintify.com",
+        "cf-connecting-ip": "203.0.113.12",
+      },
+      body: JSON.stringify({ ...validPayload, email: "not-an-email" }),
     }),
     uncfgEnv
   );
-  assert.equal(resHp.status, 400);
+  assert.equal(resBadEmail.status, 400);
 
-  // Configured + mocked fetch for Turnstile & Resend
+  // Missing name rejected
+  const resNoName = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/contact", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://adiintify.com",
+        "cf-connecting-ip": "203.0.113.13",
+      },
+      body: JSON.stringify({ ...validPayload, name: "" }),
+    }),
+    uncfgEnv
+  );
+  assert.equal(resNoName.status, 400);
+
+  // Configured + mocked send_email binding + Turnstile fetch
   const sent = [];
   const origFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
@@ -1056,54 +1109,88 @@ test("contact API: honest 503 when unconfigured, rejects honeypot/invalid, succe
       const ok = String(init.body).includes("tok-123");
       return new Response(JSON.stringify({ success: ok }), { status: 200 });
     }
-    if (String(url).includes("api.resend.com/emails")) {
-      sent.push(JSON.parse(init.body));
-      return new Response(JSON.stringify({ id: "em_1" }), { status: 200 });
-    }
     throw new Error("Unexpected fetch: " + url);
   };
 
   try {
     const cfgEnv = {
       ...createMockWebhookEnv(),
-      CONTACT_TO_EMAIL: "owner@example.com",
-      CONTACT_FROM_EMAIL: "noreply@adiintify.com",
-      RESEND_API_KEY: "re_test_key",
+      CONTACT_EMAIL: {
+        send: async (msg) => { sent.push(msg); },
+      },
+      CONTACT_TO: "complex@duck.com",
+      CONTACT_FROM: "contact@adiintify.com",
       TURNSTILE_SITE_KEY: "site_key",
       TURNSTILE_SECRET_KEY: "secret_key",
     };
 
-    // Bad turnstile rejected
+    // Honeypot filled -> silently dropped (200 OK, zero emails sent!)
+    const resHp = await worker.fetch(
+      makeCfRequest("https://adiintify.com/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://adiintify.com",
+          "cf-connecting-ip": "203.0.113.11",
+        },
+        body: JSON.stringify({ ...validPayload, website: "https://spam.example" }),
+      }),
+      cfgEnv
+    );
+    assert.equal(resHp.status, 200);
+    assert.equal(sent.length, 0, "Honeypot submission must not send email");
+
+    // Bad Turnstile rejected
     const res403 = await worker.fetch(
       makeCfRequest("https://adiintify.com/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.20" },
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://adiintify.com",
+          "cf-connecting-ip": "203.0.113.20",
+        },
         body: JSON.stringify({ ...validPayload, turnstileToken: "bad" }),
       }),
       cfgEnv
     );
     assert.equal(res403.status, 403);
 
-    // Valid submission succeeds with exact subject
+    // Valid TEST-FORM-001 submission succeeds with Reply-To, encoded Subject, IST + UTC
     const res200 = await worker.fetch(
       makeCfRequest("https://adiintify.com/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.20" },
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://adiintify.com",
+          "cf-connecting-ip": "203.0.113.20",
+        },
         body: JSON.stringify(validPayload),
       }),
       cfgEnv
     );
     assert.equal(res200.status, 200);
     assert.equal(sent.length, 1);
-    assert.equal(sent[0].to[0], "owner@example.com");
-    assert.equal(sent[0].subject, "adiintify.com contact: Role opportunity from Alice Smith");
+    assert.equal(sent[0].to, "complex@duck.com");
+    assert.equal(sent[0].from, "contact@adiintify.com");
+    assert.equal(sent[0].replyTo, "alice@example.com");
+    assert.match(sent[0].raw, /Reply-To: "Alice Smith" <alice@example\.com>/);
+    assert.match(sent[0].raw, /Submitted \(IST\): .* IST/);
+    assert.match(sent[0].raw, /Submitted \(UTC\): .* UTC/);
+    assert.match(sent[0].raw, /TEST-FORM-001/);
 
-    // 4th..5th allowed, 6th rate-limited
+    // Non-ASCII subject is RFC-2047 UTF-8 encoded without CR/LF injection
+    assert.match(sent[0].raw, /Subject: =\?UTF-8\?B\?/);
+
+    // Rate limit: 3 more succeed (total 5 from 203.0.113.20: 1 bad turnstile + 4 valid), 6th returns 429
     for (let i = 0; i < 3; i++) {
       const ok = await worker.fetch(
         makeCfRequest("https://adiintify.com/api/contact", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.20" },
+          headers: {
+            "Content-Type": "application/json",
+            Origin: "https://adiintify.com",
+            "cf-connecting-ip": "203.0.113.20",
+          },
           body: JSON.stringify(validPayload),
         }),
         cfgEnv
@@ -1113,7 +1200,11 @@ test("contact API: honest 503 when unconfigured, rejects honeypot/invalid, succe
     const res429 = await worker.fetch(
       makeCfRequest("https://adiintify.com/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "cf-connecting-ip": "203.0.113.20" },
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://adiintify.com",
+          "cf-connecting-ip": "203.0.113.20",
+        },
         body: JSON.stringify(validPayload),
       }),
       cfgEnv
