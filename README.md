@@ -12,7 +12,8 @@
   - [Hash & Encoding Lab](https://adiintify.com/encode/): UTF-8 codecs + Web Crypto SHA/HMAC
   - [Password Generator](https://adiintify.com/password_generator/): CSPRNG password & passphrase generator
 - 📫 **Email:** [complex@duck.com](mailto:complex@duck.com)
-- 🧩 **Community:** AWS Community Builder · DEF CON Delhi Group (DC9111) Core Team · NULLCON & BSides Delhi Volunteer
+- 🧩 **Community:** [BBWIC Foundation](https://www.bbwic.com/) Board Coordinator · DEF CON Delhi Group ([DC 9111](https://defcon9111.org/)) Core Team · AWS Community Builder (2023–2025) · NULLCON & BSides Delhi Volunteer
+- 🏆 **Awards:** Value Ambassador (Flipkart Annual Awards 2025) · Speedster Award (Walmart International InfoSec, Q3 2025)
 
 ## 📚 Featured Blog Posts
 
@@ -25,10 +26,10 @@
 
 ## 🛠️ Core Stack
 
-- **Cloud & Edge:** AWS, AWS CDK, Cloudflare, Terraform, Docker, Linux
-- **Security:** WAF, Bot & DDoS Defense, Cloud Custodian, Security Hub, Burp Suite, Wireshark
-- **Languages:** TypeScript, JavaScript, Python, SQL, Bash, PowerShell
-- **Creative:** Adobe After Effects, Adobe Illustrator
+- **Cloud & Edge:** AWS, AWS CDK, Cloudflare, Akamai, Cloud Armor, Linux
+- **Security & Observability:** WAF, Bot & DDoS Defense, Cloud Custodian, Security Hub, Vector, ClickHouse, Grafana, Burp Suite, Wireshark
+- **Languages:** TypeScript, JavaScript, Python, SQL
+- **Creative:** Photoshop, Lightroom, Premiere Pro, After Effects, Illustrator
 
 ## 🌐 Connect
 

@@ -275,18 +275,19 @@
               <article class="card reveal">
                 <p class="card-index">01</p>
                 <h3>Layer 7 &amp; Edge Security</h3>
-                <p>WAF strategy, bot mitigation, DDoS defense, and automated edge response pipelines across Cloudflare and AWS WAF.</p>
+                <p>WAF architecture, bot management, DDoS defense, TLS-fingerprint controls, and automated edge response across multi-CDN platforms.</p>
                 <ul class="tag-list">
                   <li>Cloudflare</li>
+                  <li>Akamai</li>
+                  <li>Cloud Armor</li>
                   <li>AWS WAF</li>
-                  <li>Bot Defense</li>
                 </ul>
               </article>
 
               <article class="card reveal">
                 <p class="card-index">02</p>
                 <h3>Cloud &amp; Infra Security</h3>
-                <p>Guardrails as code using AWS CDK, Terraform, AWS Config, Security Hub, and Cloud Custodian to enforce posture automatically.</p>
+                <p>Guardrails as code using AWS CDK, Terraform, AWS Config, Security Hub, GuardDuty, and Cloud Custodian to enforce posture automatically.</p>
                 <ul class="tag-list">
                   <li>AWS</li>
                   <li>AWS CDK</li>
@@ -297,13 +298,13 @@
 
               <article class="card reveal">
                 <p class="card-index">03</p>
-                <h3>AppSec &amp; Detection</h3>
-                <p>Security testing, secure CI/CD pipelines, proactive CloudWatch Synthetics monitoring, and low-latency incident response workflows.</p>
+                <h3>AppSec &amp; Observability</h3>
+                <p>Grey-box testing, secure SDLC/CI/CD, L7 telemetry pipelines (Vector, ClickHouse, Grafana), and incident response automation.</p>
                 <ul class="tag-list">
                   <li>TypeScript</li>
                   <li>Python</li>
-                  <li>Docker</li>
-                  <li>Linux</li>
+                  <li>ClickHouse</li>
+                  <li>Grafana</li>
                 </ul>
               </article>
             </div>
@@ -321,12 +322,21 @@
             <div class="timeline">
               <article class="timeline-item reveal">
                 <div class="timeline-meta">
-                  <span class="timeline-date">Present</span>
+                  <span class="timeline-date">Jul 2024 – Present</span>
                   <span class="timeline-company">Flipkart</span>
                 </div>
                 <div class="timeline-body">
-                  <h3>Lead Security Engineer</h3>
-                  <p class="timeline-note">Leading Layer 7, cloud, and application security initiatives. <em>(Update dates &amp; highlights here.)</em></p>
+                  <h3>Lead Security Engineer (Apr 2025 – Present) &middot; Senior Security Engineer (Jul 2024 – Apr 2025)</h3>
+                  <ul>
+                    <li>Own Layer 7 security architecture across Flipkart Group, covering WAF, bot management, and DDoS defense across multi-CDN and cloud-edge platforms.</li>
+                    <li>Designed a hybrid edge security model combining on-prem proxies with cloud/CDN edge protection as the group standard for L7 defense.</li>
+                    <li>Led edge WAF, bot, and DDoS vendor evaluation, large-scale domain migrations, and public ingress audits to close coverage gaps.</li>
+                    <li>Defined GCP Cloud Armor, Adaptive Protection, and reCAPTCHA standards on the cloud security roadmap.</li>
+                    <li>Helped maintain 100% uptime through peak traffic events (Big Billion Days 2025) via bot-management onboarding, DDoS/bot simulations, and failover standards.</li>
+                    <li>Built an in-house L7 observability stack (Vector, ClickHouse, Grafana) and custom TLS-fingerprint rules to curb automated scraping.</li>
+                    <li>Led edge containment during critical security incidents, authored L7 operational standards, and mentored engineers to operate L7 independently.</li>
+                  </ul>
+                  <p class="timeline-note"><strong>Awards:</strong> Value Ambassador, Flipkart Annual Awards 2025 &middot; Speedster Award, Walmart International InfoSec (Q3 2025)</p>
                 </div>
               </article>
 
@@ -338,10 +348,10 @@
                 <div class="timeline-body">
                   <h3>Senior Security Engineer</h3>
                   <ul>
-                    <li>Built and deployed WAF rules and bot-mitigation controls to harden edge traffic.</li>
-                    <li>Strengthened DDoS protection posture across production web surfaces.</li>
-                    <li>Automated cloud security governance using Cloud Custodian policies.</li>
-                    <li>Integrated AWS Security Hub for centralized visibility and faster triage.</li>
+                    <li>Configured and managed Cloudflare across production web apps, analyzing traffic patterns and enforcing firewall and DDoS protections.</li>
+                    <li>Designed and implemented Cloud Custodian policies to enforce cloud governance and automate provisioning/deprovisioning guardrails.</li>
+                    <li>Managed AWS security controls including IAM, Organizations, SSO, VPC, S3, CloudTrail, Config, Inspector, GuardDuty, and WAF.</li>
+                    <li>Partnered with DevOps and network teams on secure cloud architecture and maintained incident response procedures.</li>
                   </ul>
                 </div>
               </article>
@@ -354,10 +364,11 @@
                 <div class="timeline-body">
                   <h3>Senior Security Operations Engineer</h3>
                   <ul>
-                    <li>Built detection pipelines to flag anomalous logins and suspicious activity.</li>
-                    <li>Created automated phishing simulation programs to raise team security awareness.</li>
-                    <li>Deployed AWS WAF rules defending applications against OWASP input attacks.</li>
-                    <li>Designed incident response automations cutting triage and containment under 5 minutes.</li>
+                    <li>Built security programs from the ground up, triaging application vulnerabilities and authoring actionable remediation reports.</li>
+                    <li>Developed stacks using Infrastructure as Code with AWS CDK to reduce human error and speed up disaster recovery.</li>
+                    <li>Implemented alerting and incident response using CloudWatch, CloudTrail, Config, Inspector, GuardDuty, and Security Hub.</li>
+                    <li>Deployed AWS WAF rules against OWASP Top 10, known bad inputs, and bots, alongside security awareness training and endpoint protection.</li>
+                    <li>Evaluated internal controls against ISO 27001, SOC 2, and the NIST Cybersecurity Framework.</li>
                   </ul>
                 </div>
               </article>
@@ -368,11 +379,12 @@
                   <span class="timeline-company">eSec Forte Technologies</span>
                 </div>
                 <div class="timeline-body">
-                  <h3>InfoSec Consultant</h3>
+                  <h3>Information Security Consultant</h3>
                   <ul>
-                    <li>Performed grey-box web application penetration testing, uncovering critical business-logic flaws.</li>
-                    <li>Triaged and guided remediation of OWASP Top 10 vulnerabilities for client teams.</li>
-                    <li>Integrated security checks into CI/CD pipelines to prevent insecure commits and hardcoded secrets.</li>
+                    <li>Conducted manual and automated grey-box testing and retesting on web and native mobile applications in pre-prod environments.</li>
+                    <li>Reviewed production release readiness based on open vulnerability severity and remediation timelines.</li>
+                    <li>Performed root-cause analysis and developer fix guidance using Micro Focus Fortify Static Code Analyzer.</li>
+                    <li>Embedded SDLC security checks and tracked external posture via SecurityScorecard and BitSight ratings.</li>
                   </ul>
                 </div>
               </article>
@@ -527,7 +539,7 @@
               </div>
               <div class="slider-controls" aria-label="Slide controls">
                 <button class="slider-btn" id="sliderPrev" type="button" aria-label="Previous project">&larr;</button>
-                <span class="slider-counter" id="sliderCounter">01 / 04</span>
+                <span class="slider-counter" id="sliderCounter">01 / 03</span>
                 <button class="slider-btn" id="sliderNext" type="button" aria-label="Next project">&rarr;</button>
               </div>
             </div>
@@ -537,41 +549,31 @@
                 <article class="slide is-center" data-slide="0">
                   <div class="slide-badge-row">
                     <span class="tag">Hardware Lab</span>
-                    <span class="tag">Networking</span>
+                    <span class="tag">Raspberry Pi Zero</span>
                   </div>
-                  <h3>Session Monitor on Raspberry Pi</h3>
-                  <p>Lab experiment capturing and analyzing local traffic through a Raspberry Pi gateway for defensive learning and protocol inspection.</p>
-                  <div class="slide-meta">Packet inspection &amp; network visibility</div>
+                  <h3>Session Monitor using Raspberry Pi</h3>
+                  <p>Authorized lab project using a Raspberry Pi Zero emulating USB Ethernet to study local traffic visibility and protocol behavior on legacy Windows hosts.</p>
+                  <div class="slide-meta">Traffic inspection &amp; network visibility</div>
                 </article>
 
                 <article class="slide is-right" data-slide="1">
                   <div class="slide-badge-row">
                     <span class="tag">Hardware Security</span>
-                    <span class="tag">RPi + Arduino</span>
+                    <span class="tag">Arduino</span>
                   </div>
                   <h3>USB Intruder</h3>
-                  <p>Hardware security prototype combining Raspberry Pi and Arduino to study HID risks and endpoint USB defenses in authorized testbeds.</p>
-                  <div class="slide-meta">Endpoint defense research</div>
+                  <p>Arduino-based hardware security prototype built for authorized research into HID attack vectors and endpoint USB defense controls.</p>
+                  <div class="slide-meta">Endpoint USB defense research</div>
                 </article>
 
-                <article class="slide" data-slide="2">
+                <article class="slide is-left" data-slide="2">
                   <div class="slide-badge-row">
                     <span class="tag">Cryptography</span>
-                    <span class="tag">AppSec</span>
+                    <span class="tag">Cloud</span>
                   </div>
                   <h3>Secure Text Transfer (Diffie-Hellman)</h3>
-                  <p>End-to-end encrypted messaging prototype demonstrating key exchange so intermediate relays never observe plaintext.</p>
+                  <p>Cloud-based encrypted messaging prototype using Diffie-Hellman key exchange so two parties derive a shared secret over an untrusted channel.</p>
                   <div class="slide-meta">Key exchange &amp; encrypted transport</div>
-                </article>
-
-                <article class="slide is-left" data-slide="3">
-                  <div class="slide-badge-row">
-                    <span class="tag">Recon</span>
-                    <span class="tag">Automation</span>
-                  </div>
-                  <h3>AI Bot Scanner</h3>
-                  <p>Proof-of-concept URL crawler and reconnaissance scanner inspired by automated spidering workflows.</p>
-                  <div class="slide-meta">Automated URL discovery</div>
                 </article>
               </div>
 
@@ -579,7 +581,6 @@
                 <button type="button" class="carousel-dot active" data-goto="0" role="tab" aria-selected="true" aria-label="Slide 1: Session Monitor"></button>
                 <button type="button" class="carousel-dot" data-goto="1" role="tab" aria-selected="false" aria-label="Slide 2: USB Intruder"></button>
                 <button type="button" class="carousel-dot" data-goto="2" role="tab" aria-selected="false" aria-label="Slide 3: Secure Text Transfer"></button>
-                <button type="button" class="carousel-dot" data-goto="3" role="tab" aria-selected="false" aria-label="Slide 4: AI Bot Scanner"></button>
               </div>
             </div>
           </div>
@@ -598,20 +599,24 @@
                 <h3>Community &amp; Volunteering</h3>
                 <ul class="clean-list">
                   <li>
-                    <strong>AWS Community Builder</strong>
-                    <span>Mar 2023 – Present · Cloud &amp; security knowledge sharing</span>
+                    <strong><a href="https://www.bbwic.com/" target="_blank" rel="noopener noreferrer">BBWIC Foundation</a></strong>
+                    <span>Community &amp; Development Board Coordinator &middot; Mar 2024 – Present</span>
                   </li>
                   <li>
-                    <strong>DEF CON Delhi Group (DC9111)</strong>
-                    <span>Core Team – Video Editor · Jun 2020 – Present</span>
+                    <strong>DEF CON Delhi Group (<a href="https://defcon9111.org/" target="_blank" rel="noopener noreferrer">DC 9111</a>)</strong>
+                    <span>Core Team, Video Editor &middot; Jun 2020 – Present &middot; <a href="https://www.youtube.com/channel/UCpHngVxoYmSBG5Yp2An3bTQ" target="_blank" rel="noopener noreferrer">YouTube</a></span>
+                  </li>
+                  <li>
+                    <strong>AWS Community Builder</strong>
+                    <span>Mar 2023 – 2025 &middot; Cloud &amp; security knowledge sharing</span>
                   </li>
                   <li>
                     <strong>NULLCON &amp; BSides Delhi</strong>
-                    <span>Volunteer · Supporting the Indian infosec community</span>
+                    <span>Volunteer &middot; Hosted CXO panels &amp; workshops</span>
                   </li>
                   <li>
-                    <strong>Rotaract Club of Capital City New Delhi</strong>
-                    <span>Treasurer · Jul 2018 – Jul 2019</span>
+                    <strong>Rotaract Club of Capital City New Delhi (Dist. 3012)</strong>
+                    <span>Treasurer &middot; Jul 2018 – Jul 2019</span>
                   </li>
                 </ul>
               </article>
@@ -621,19 +626,15 @@
                 <ul class="clean-list">
                   <li>
                     <strong>AWS Certified Security – Specialty</strong>
-                    <span>Issued Sep 2023 · <a href="https://www.credly.com/users/adiintify/badges" target="_blank" rel="noopener noreferrer">Verify on Credly</a> (update renewal date)</span>
+                    <span>Sep 2023 – Sep 2026 &middot; <a href="https://www.credly.com/users/adiintify/badges" target="_blank" rel="noopener noreferrer">Credly</a></span>
                   </li>
                   <li>
                     <strong>AWS Certified Cloud Practitioner</strong>
-                    <span>Jan 2022 – Jan 2025 (verify current status on Credly)</span>
+                    <span>Jan 2022 – Jan 2025 &middot; <a href="https://www.credly.com/users/adiintify/badges" target="_blank" rel="noopener noreferrer">Credly</a></span>
                   </li>
                   <li>
-                    <strong>B.Tech. in Computer Science &amp; Engineering</strong>
-                    <span>NITRA Technical Campus, Dr. A.P.J. Abdul Kalam Technical Univ.</span>
-                  </li>
-                  <li>
-                    <strong>Training</strong>
-                    <span>SANS SEC560 · Cryptography I &amp; II (Stanford / Coursera)</span>
+                    <strong>B.Tech. in Computer Science &amp; Engineering (2015 – 2019)</strong>
+                    <span>NITRA Technical Campus, Dr. A.P.J. Abdul Kalam Technical University</span>
                   </li>
                 </ul>
               </article>
@@ -641,34 +642,41 @@
 
             <div class="skills-bar reveal">
               <div class="skill-group">
-                <h4>Languages</h4>
+                <h4>Languages &amp; Platforms</h4>
                 <ul class="tag-list">
                   <li>TypeScript</li>
                   <li>JavaScript</li>
                   <li>Python</li>
                   <li>SQL</li>
-                  <li>Bash</li>
-                  <li>PowerShell</li>
-                </ul>
-              </div>
-              <div class="skill-group">
-                <h4>Cloud &amp; Infra</h4>
-                <ul class="tag-list">
-                  <li>AWS</li>
-                  <li>AWS CDK</li>
-                  <li>Cloudflare</li>
-                  <li>Terraform</li>
-                  <li>Docker</li>
                   <li>Linux</li>
+                  <li>Windows</li>
+                  <li>macOS</li>
                 </ul>
               </div>
               <div class="skill-group">
-                <h4>Security &amp; Creative</h4>
+                <h4>Security &amp; Edge</h4>
                 <ul class="tag-list">
                   <li>Burp Suite</li>
-                  <li>Cloud Custodian</li>
+                  <li>SQLmap</li>
+                  <li>Nessus</li>
+                  <li>Nexpose</li>
                   <li>Wireshark</li>
+                  <li>Metasploit</li>
                   <li>Nmap</li>
+                  <li>IBM QRadar</li>
+                  <li>Forti DB</li>
+                </ul>
+              </div>
+              <div class="skill-group">
+                <h4>Cloud &amp; Creative</h4>
+                <ul class="tag-list">
+                  <li>AWS &amp; CDK</li>
+                  <li>Cloudflare</li>
+                  <li>Akamai</li>
+                  <li>Cloud Armor</li>
+                  <li>Photoshop</li>
+                  <li>Lightroom</li>
+                  <li>Premiere Pro</li>
                   <li>After Effects</li>
                   <li>Illustrator</li>
                 </ul>
