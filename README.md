@@ -38,3 +38,5 @@
   <a href="https://x.com/adiintify" target="_blank" rel="noopener noreferrer"><img src="images/twitter.svg" alt="X - @adiintify" height="36" width="36" /></a>
   <a href="https://www.credly.com/users/adiintify/badges" target="_blank" rel="noopener noreferrer"><img src="images/credly.svg" alt="Credly - Aditya Nama" height="36" width="36" /></a>
 </p>
+
+- **Google Developer Profile:** [g.dev/adiintify](https://g.dev/adiintify)
