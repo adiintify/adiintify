@@ -7,7 +7,26 @@
     yearEl.textContent = String(new Date().getFullYear());
   }
 
-  // Bouncing ? Block Coin & Security Tips + Konami 1-UP Easter Egg
+  // Live visitor local day, date, and time pill in hero
+  const visitorClock = document.getElementById("visitorClock");
+  if (visitorClock) {
+    const fmt = new Intl.DateTimeFormat(undefined, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZoneName: "short",
+    });
+    const updateClock = () => {
+      visitorClock.textContent = fmt.format(new Date());
+    };
+    updateClock();
+    window.setInterval(updateClock, 30000);
+  }
+
+  // Non-blocking toast for Résumé placeholder / ? tip / Konami 1-UP
   const COINS_STORAGE_KEY = "adiintify_coins";
   const SECURITY_TIPS = [
     "Always validate JWT exp, iss, and aud before trusting claims.",
@@ -35,7 +54,7 @@
     toastTimer = window.setTimeout(() => {
       gameToast.classList.remove("is-visible");
       gameToast.setAttribute("aria-hidden", "true");
-    }, 3200);
+    }, 3600);
   }
 
   let coins = 0;
@@ -52,18 +71,13 @@
     } catch {
       // ignore
     }
-    if (qBlockBtn) {
-      qBlockBtn.classList.remove("is-bumping");
-      void qBlockBtn.offsetWidth;
-      qBlockBtn.classList.add("is-bumping");
-    }
     if (customTag && customMsg) {
       showToast(customTag, customMsg);
     } else if (coins === SECURITY_TIPS.length) {
-      showToast("1-UP", `Coin #${coins}! All security tips unlocked.`);
+      showToast("1-UP", `Tip #${coins}! All security tips unlocked.`);
     } else {
       const tip = SECURITY_TIPS[(coins - 1) % SECURITY_TIPS.length];
-      showToast(`COIN #${coins}`, tip);
+      showToast(`TIP #${coins}`, tip);
     }
   }
 
@@ -85,161 +99,12 @@
       if (konamiPos === KONAMI.length) {
         konamiPos = 0;
         coins += 4;
-        popCoin("1-UP", `Konami code unlocked! Bonus coins collected (total: ${coins}).`);
+        popCoin("1-UP", `Konami code unlocked! Bonus tips collected (total: ${coins}).`);
       }
     } else {
       konamiPos = key === KONAMI[0] ? 1 : 0;
     }
   });
-
-  // Identity Verification Gate ("adiintify yourself")
-  const idGate = document.getElementById("idGate");
-  const idGateForm = document.getElementById("idGateForm");
-  const idGateSubmit = idGateForm ? idGateForm.querySelector('button[type="submit"]') : null;
-  const gateModeLabel = document.getElementById("gateModeLabel");
-  const visitorPill = document.getElementById("visitorPill");
-  const visitorPillText = document.getElementById("visitorPillText");
-
-  const metaIp = document.getElementById("metaIp");
-  const metaAsn = document.getElementById("metaAsn");
-  const metaLocation = document.getElementById("metaLocation");
-  const metaProto = document.getElementById("metaProto");
-  const metaClient = document.getElementById("metaClient");
-
-  const SESSION_KEY = "adiintify_verified";
-  let telemetryLoaded = false;
-
-  function detectClientSummary() {
-    const ua = navigator.userAgent || "";
-    let browser = "Browser";
-    if (ua.includes("Edg/")) browser = "Edge";
-    else if (ua.includes("Chrome/")) browser = "Chrome";
-    else if (ua.includes("Firefox/")) browser = "Firefox";
-    else if (ua.includes("Safari/")) browser = "Safari";
-
-    let os = "Unknown OS";
-    if (ua.includes("Windows")) os = "Windows";
-    else if (ua.includes("Mac OS X")) os = "macOS";
-    else if (ua.includes("Android")) os = "Android";
-    else if (ua.includes("iPhone") || ua.includes("iPad")) os = "iOS";
-    else if (ua.includes("Linux")) os = "Linux";
-
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    return tz ? `${browser} on ${os} (${tz})` : `${browser} on ${os}`;
-  }
-
-  async function loadEdgeTelemetry() {
-    if (telemetryLoaded) return;
-    telemetryLoaded = true;
-
-    if (metaClient) metaClient.textContent = detectClientSummary();
-
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 3000);
-
-    try {
-      const res = await fetch("/api/whoami", {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      window.clearTimeout(timer);
-
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-
-      if (gateModeLabel) gateModeLabel.textContent = "Cloudflare Edge";
-      if (metaIp) metaIp.textContent = data.ip || "Unavailable";
-
-      if (metaAsn) {
-        const asnText = [data.asn, data.asOrganization].filter(Boolean).join(" | ");
-        metaAsn.textContent = asnText || "Unavailable";
-      }
-
-      if (metaLocation) {
-        const loc = [data.city, data.region, data.country].filter(Boolean).join(", ");
-        metaLocation.textContent = loc || "Unavailable";
-      }
-
-      if (metaProto) {
-        const proto = [data.colo ? `Edge ${data.colo}` : "", data.httpProtocol, data.tlsVersion]
-          .filter(Boolean)
-          .join(" | ");
-        metaProto.textContent = proto || "HTTPS";
-      }
-    } catch {
-      window.clearTimeout(timer);
-      const isLocal =
-        window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
-
-      if (gateModeLabel) {
-        gateModeLabel.textContent = isLocal ? "Local preview mode" : "Edge unavailable";
-      }
-      if (metaIp) metaIp.textContent = isLocal ? "127.0.0.1 (localhost)" : "Unavailable";
-      if (metaAsn) metaAsn.textContent = isLocal ? "AS0 | Live on Cloudflare deploy" : "Unavailable";
-      if (metaLocation) metaLocation.textContent = isLocal ? "Local machine" : "Unavailable";
-      if (metaProto) {
-        metaProto.textContent = isLocal
-          ? "HTTP preview (live shows Colo, HTTP/3, TLS)"
-          : window.location.protocol.replace(":", "").toUpperCase();
-      }
-    }
-  }
-
-  function showVisitorPill() {
-    if (!visitorPill || !visitorPillText) return;
-    visitorPillText.textContent = "Identity checked";
-    visitorPill.classList.remove("is-hidden");
-  }
-
-  function openGate() {
-    if (!idGate) return;
-    idGate.classList.remove("is-hidden");
-    document.body.classList.add("gate-open");
-    loadEdgeTelemetry();
-    if (idGateSubmit) {
-      window.setTimeout(() => idGateSubmit.focus(), 60);
-    }
-  }
-
-  function closeGate() {
-    if (!idGate) return;
-    try {
-      window.sessionStorage.setItem(SESSION_KEY, "1");
-    } catch {
-      // sessionStorage may be blocked in strict privacy modes
-    }
-    idGate.classList.add("is-hidden");
-    document.body.classList.remove("gate-open");
-    showVisitorPill();
-  }
-
-  if (idGate) {
-    let alreadyChecked = false;
-    try {
-      alreadyChecked = window.sessionStorage.getItem(SESSION_KEY) === "1";
-    } catch {
-      alreadyChecked = false;
-    }
-
-    if (alreadyChecked) {
-      showVisitorPill();
-    } else {
-      openGate();
-    }
-
-    if (idGateForm) {
-      idGateForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-        closeGate();
-      });
-    }
-
-    if (visitorPill) {
-      visitorPill.addEventListener("click", openGate);
-    }
-  }
 
   // 3D Perspective Menu (pure CSS + vanilla JS)
   const stage = document.getElementById("stage");
@@ -310,8 +175,194 @@
     });
   }
 
+  // Floating Bottom-Right Visitor Identity Check (pill + drawer, blurred until clicked)
+  const idDrawer = document.getElementById("idDrawer");
+  const idFabBtn = document.getElementById("idFabBtn");
+  const idFabChip = document.getElementById("idFabChip");
+  const idDrawerClose = document.getElementById("idDrawerClose");
+  const idCardList = document.getElementById("idCardList");
+  const idRevealBtn = document.getElementById("idRevealBtn");
+  const idCardOrigin = document.getElementById("idCardOrigin");
+  const idCardNote = document.getElementById("idCardNote");
+  const metaIp = document.getElementById("metaIp");
+  const metaAsn = document.getElementById("metaAsn");
+  const metaLocation = document.getElementById("metaLocation");
+  const metaProto = document.getElementById("metaProto");
+  const metaClient = document.getElementById("metaClient");
+
+  let telemetryLoaded = false;
+  let telemetryLoading = false;
+  let idRevealed = false;
+
+  function detectClientSummary() {
+    const ua = navigator.userAgent || "";
+    let browser = "Browser";
+    if (ua.includes("Edg/")) browser = "Edge";
+    else if (ua.includes("Chrome/")) browser = "Chrome";
+    else if (ua.includes("Firefox/")) browser = "Firefox";
+    else if (ua.includes("Safari/")) browser = "Safari";
+
+    let os = "Unknown OS";
+    if (ua.includes("Windows")) os = "Windows";
+    else if (ua.includes("Mac OS X")) os = "macOS";
+    else if (ua.includes("Android")) os = "Android";
+    else if (ua.includes("iPhone") || ua.includes("iPad")) os = "iOS";
+    else if (ua.includes("Linux")) os = "Linux";
+
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    return tz ? `${browser} on ${os} (${tz})` : `${browser} on ${os}`;
+  }
+
+  function applyLocalFallback() {
+    if (idCardOrigin) idCardOrigin.textContent = "Local preview";
+    if (metaIp) metaIp.textContent = "127.0.0.1 (localhost)";
+    if (metaAsn) metaAsn.textContent = "Live on Cloudflare deploy";
+    if (metaLocation) metaLocation.textContent = "Local machine";
+    if (metaProto) metaProto.textContent = "HTTP preview (live shows Colo, HTTP/3, TLS)";
+    if (idCardNote) {
+      idCardNote.textContent =
+        "Local static preview skips /api/whoami to avoid 404s. Live deploy shows real Cloudflare edge metadata.";
+    }
+  }
+
+  async function loadEdgeTelemetry() {
+    if (telemetryLoaded || telemetryLoading) return;
+    telemetryLoading = true;
+    if (metaClient) metaClient.textContent = detectClientSummary();
+
+    const isLocal =
+      window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost";
+    if (isLocal) {
+      applyLocalFallback();
+      telemetryLoaded = true;
+      telemetryLoading = false;
+      return;
+    }
+
+    if (idRevealBtn) {
+      idRevealBtn.disabled = true;
+      idRevealBtn.textContent = "Checking...";
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 3000);
+
+    try {
+      const res = await fetch("/api/whoami", {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      window.clearTimeout(timer);
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      if (idCardOrigin) idCardOrigin.textContent = "Cloudflare Edge";
+      if (metaIp) metaIp.textContent = data.ip || "Unavailable";
+      if (metaAsn) {
+        const asnText = [data.asn, data.asOrganization].filter(Boolean).join(" | ");
+        metaAsn.textContent = asnText || "Unavailable";
+      }
+      if (metaLocation) {
+        const loc = [data.city, data.region, data.country].filter(Boolean).join(", ");
+        metaLocation.textContent = loc || "Unavailable";
+      }
+      if (metaProto) {
+        const proto = [data.colo ? `Edge ${data.colo}` : "", data.httpProtocol, data.tlsVersion]
+          .filter(Boolean)
+          .join(" | ");
+        metaProto.textContent = proto || "HTTPS";
+      }
+      if (idCardNote) {
+        idCardNote.textContent = "Live from Cloudflare edge metadata. Nothing is logged or stored.";
+      }
+    } catch {
+      window.clearTimeout(timer);
+      if (idCardOrigin) idCardOrigin.textContent = "Unavailable";
+      if (metaIp) metaIp.textContent = "Unavailable";
+      if (metaAsn) metaAsn.textContent = "Unavailable";
+      if (metaLocation) metaLocation.textContent = "Unavailable";
+      if (metaProto) metaProto.textContent = window.location.protocol.replace(":", "").toUpperCase();
+      if (idCardNote) {
+        idCardNote.textContent = "Edge metadata could not be loaded right now. Try the full inspector.";
+      }
+    } finally {
+      telemetryLoaded = true;
+      telemetryLoading = false;
+      if (idRevealBtn) idRevealBtn.disabled = false;
+    }
+  }
+
+  function applyIdBlurState(revealed) {
+    idRevealed = revealed;
+    if (idCardList) {
+      idCardList.classList.toggle("is-blurred", !revealed);
+      idCardList.setAttribute("aria-hidden", String(!revealed));
+    }
+    if (idRevealBtn) {
+      idRevealBtn.setAttribute("aria-expanded", String(revealed));
+      idRevealBtn.textContent = revealed ? "Hide details" : "Reveal details";
+    }
+  }
+
+  function setDrawerOpen(open) {
+    if (!idDrawer || !idFabBtn) return;
+    idDrawer.classList.toggle("is-hidden", !open);
+    idFabBtn.setAttribute("aria-expanded", String(open));
+    if (idFabChip) {
+      idFabChip.textContent = open ? "Close" : idRevealed ? "View" : "Reveal";
+    }
+  }
+
+  if (idFabBtn && idDrawer) {
+    idFabBtn.addEventListener("click", () => {
+      setDrawerOpen(idDrawer.classList.contains("is-hidden"));
+    });
+  }
+
+  if (idDrawerClose) {
+    idDrawerClose.addEventListener("click", () => {
+      setDrawerOpen(false);
+      if (idFabBtn) idFabBtn.focus();
+    });
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && idDrawer && !idDrawer.classList.contains("is-hidden")) {
+      setDrawerOpen(false);
+      if (idFabBtn) idFabBtn.focus();
+    }
+  });
+
+  if (idRevealBtn && idCardList) {
+    idRevealBtn.addEventListener("click", async () => {
+      if (!idRevealed) {
+        if (!telemetryLoaded) {
+          await loadEdgeTelemetry();
+        }
+        applyIdBlurState(true);
+      } else {
+        applyIdBlurState(false);
+      }
+    });
+  }
+
+  // Résumé buttons (placeholder until owner supplies PDF URL)
+  document.querySelectorAll("[data-resume-link]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      if (outerNav && outerNav.contains(link)) {
+        setMenuOpen(false);
+      }
+      showToast("RESUME", "Résumé PDF coming soon. Email complex@duck.com or connect on LinkedIn.");
+    });
+  });
+
   // Deterministic anchor navigation across menu, side rail, header, and hero CTAs
   document.querySelectorAll('a[href^="#"]').forEach((link) => {
+    if (link.hasAttribute("data-resume-link")) return;
     const href = link.getAttribute("href");
     if (!href || href === "#" || href === "#main") return;
     const id = href.slice(1);
@@ -367,125 +418,5 @@
     } else {
       revealEls.forEach((el) => el.classList.add("is-visible"));
     }
-  }
-
-  // Global-inspired Work & Tools Spotlight Carousel
-  const carousel = document.getElementById("workCarousel");
-  const slides = Array.from(document.querySelectorAll(".slide"));
-  const dots = Array.from(document.querySelectorAll(".carousel-dot"));
-  const prevBtn = document.getElementById("sliderPrev");
-  const nextBtn = document.getElementById("sliderNext");
-  const counterEl = document.getElementById("sliderCounter");
-
-  let activeIndex = 0;
-
-  function renderCarousel() {
-    const total = slides.length;
-    if (total === 0) return;
-
-    const leftIndex = (activeIndex - 1 + total) % total;
-    const rightIndex = (activeIndex + 1) % total;
-
-    slides.forEach((slide, i) => {
-      slide.classList.remove("is-center", "is-left", "is-right");
-      if (i === activeIndex) {
-        slide.classList.add("is-center");
-      } else if (i === leftIndex) {
-        slide.classList.add("is-left");
-      } else if (i === rightIndex) {
-        slide.classList.add("is-right");
-      }
-    });
-
-    dots.forEach((dot, i) => {
-      const isActive = i === activeIndex;
-      dot.classList.toggle("active", isActive);
-      dot.setAttribute("aria-selected", String(isActive));
-    });
-
-    if (counterEl) {
-      const current = String(activeIndex + 1).padStart(2, "0");
-      const max = String(total).padStart(2, "0");
-      counterEl.textContent = `${current} / ${max}`;
-    }
-  }
-
-  function stepSlide(delta) {
-    if (slides.length === 0) return;
-    activeIndex = (activeIndex + delta + slides.length) % slides.length;
-    renderCarousel();
-  }
-
-  if (slides.length > 0) {
-    if (prevBtn) prevBtn.addEventListener("click", () => stepSlide(-1));
-    if (nextBtn) nextBtn.addEventListener("click", () => stepSlide(1));
-
-    dots.forEach((dot) => {
-      dot.addEventListener("click", () => {
-        const idx = parseInt(dot.getAttribute("data-goto") || "0", 10);
-        if (!Number.isNaN(idx)) {
-          activeIndex = idx;
-          renderCarousel();
-        }
-      });
-    });
-
-    slides.forEach((slide, i) => {
-      slide.addEventListener("click", (event) => {
-        if (slide.classList.contains("is-left") || slide.classList.contains("is-right")) {
-          event.preventDefault();
-          activeIndex = i;
-          renderCarousel();
-        }
-      });
-    });
-
-    if (carousel) {
-      carousel.addEventListener("keydown", (event) => {
-        if (event.key === "ArrowLeft") stepSlide(-1);
-        if (event.key === "ArrowRight") stepSlide(1);
-      });
-
-      // Lightweight swipe support (no Hammer.js)
-      let startX = null;
-      carousel.addEventListener("pointerdown", (event) => {
-        if (event.pointerType === "touch") startX = event.clientX;
-      });
-      carousel.addEventListener("pointerup", (event) => {
-        if (startX === null) return;
-        const dx = event.clientX - startX;
-        startX = null;
-        if (Math.abs(dx) > 45) {
-          stepSlide(dx < 0 ? 1 : -1);
-        }
-      });
-    }
-
-    renderCarousel();
-  }
-
-  // Copy email button
-  const copyEmailBtn = document.getElementById("copyEmailBtn");
-  const copyStatus = document.getElementById("copyStatus");
-
-  if (copyEmailBtn) {
-    copyEmailBtn.addEventListener("click", async () => {
-      const email = copyEmailBtn.getAttribute("data-email");
-      if (!email) return;
-
-      const originalLabel = copyEmailBtn.textContent;
-      try {
-        await navigator.clipboard.writeText(email);
-        copyEmailBtn.textContent = "Email copied";
-        if (copyStatus) copyStatus.textContent = "Email address copied to clipboard.";
-      } catch {
-        copyEmailBtn.textContent = "Copy failed";
-        if (copyStatus) copyStatus.textContent = "Could not copy email address.";
-      }
-
-      window.setTimeout(() => {
-        copyEmailBtn.textContent = originalLabel;
-      }, 1800);
-    });
   }
 })();

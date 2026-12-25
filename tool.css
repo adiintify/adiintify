@@ -95,6 +95,9 @@ li code,
 }
 
 .back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-family: var(--font-mono);
   font-size: 0.86rem;
   font-weight: 700;
@@ -496,6 +499,9 @@ select:focus {
 }
 
 .tool-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: #fffdf7;
   text-shadow: 1px 1px 0 rgba(20, 24, 36, 0.55);
   text-decoration: none;

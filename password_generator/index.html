@@ -11,17 +11,18 @@
   <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
 
   <link rel="stylesheet" href="/fonts.css?v=2" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <script src="script.js?v=2" defer></script>
 </head>
 
 <body>
-  <header class="topbar">
-    <a class="back-link" href="/">&larr; adiintify.com</a>
-    <span class="badge-secure">CSPRNG · Local only</span>
-  </header>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="back-link" href="/">&larr; adiintify.com</a>
+      <span class="badge-secure">CSPRNG · Local only</span>
+    </header>
 
-  <main class="container">
+    <main class="container">
     <div class="header-block">
       <h1>Password Generator</h1>
       <p class="subtitle">Cryptographically secure generation using <code>crypto.getRandomValues()</code> with rejection sampling. Nothing leaves your browser.</p>
@@ -171,7 +172,17 @@
         <li>This page enforces <code>connect-src 'none'</code> via HTTP headers, so it cannot transmit generated values over the network.</li>
       </ul>
     </details>
-  </main>
+    </main>
+
+    <footer class="tool-footer">
+      <a href="/webhook/">Webhook Bin</a>
+      <a href="/inspect/">HTTP Inspector</a>
+      <a href="/jwt/">JWT Auditor</a>
+      <a href="/csp/">CSP Builder</a>
+      <a href="/cidr/">CIDR Calculator</a>
+      <a href="/encode/">Hash &amp; Encode</a>
+    </footer>
+  </div>
 </body>
 
 </html>

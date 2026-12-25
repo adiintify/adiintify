@@ -841,3 +841,58 @@ test("webhook: invalid binId returns 404 on ingest and 400 on API", async () => 
   const badApi = await worker.fetch(makeCfRequest("https://adiintify.com/api/webhook/not-a-uuid/events"), env);
   assert.equal(badApi.status, 400);
 });
+
+// =========================================================
+// 4. Recruiter Conversion & UI Integrity Checks
+// =========================================================
+test("index.html: no blocking idGate, 4 resume CTAs, all 7 tools in footer, expired certs, complex@duck.com email", () => {
+  const html = readRepoFile("index.html");
+  assert.doesNotMatch(html, /id="idGate"/, "Blocking first-visit gate must be removed");
+  assert.match(html, /id="heroIdCard"/, "Expected non-blocking hero identity card");
+  assert.match(html, /id="idRevealBtn"/, "Expected click-to-reveal button on hero identity card");
+  assert.match(html, /class="id-card-list is-blurred"/, "Identity values must start blurred");
+  assert.match(html, /Visitor identity check - see what your browser reveals/);
+  assert.match(html, /id="visitorClock"/, "Expected live visitor clock pill in hero");
+  assert.doesNotMatch(html, /\[OWNER TO CONFIRM: location, timezone\]/, "Location placeholder should be replaced by live clock");
+  assert.match(html, /href="mailto:complex@duck\.com"/, "Expected complex@duck.com contact email");
+  assert.doesNotMatch(html, /OWNER TO CONFIRM: domain email/i, "Email placeholder should be removed");
+  assert.match(html, /<span class="stat-num">1000\+<\/span>/);
+  assert.match(html, /<span class="stat-num">2M QPS<\/span>/);
+  assert.doesNotMatch(html, /OWNER TO CONFIRM/i, "No internal OWNER TO CONFIRM placeholders should ship in HTML");
+  assert.doesNotMatch(readRepoFile("app.js"), /OWNER TO CONFIRM/i, "No internal OWNER TO CONFIRM placeholders should ship in app.js");
+  assert.doesNotMatch(html, /stat-card-pending/, "No pending stat cards should remain");
+  assert.doesNotMatch(html, /OWNER TO CONFIRM: project link/i, "Project link placeholders should be removed");
+
+  const resumeCount = (html.match(/data-resume-link/g) || []).length;
+  assert.equal(resumeCount, 4, "Expected Resume CTA in hero, menu, contact, and footer");
+
+  const footerMatch = html.match(/<footer class="site-footer">([\s\S]*?)<\/footer>/);
+  assert.ok(footerMatch, "Missing site footer");
+  const footer = footerMatch[1];
+  for (const toolHref of [
+    "/webhook/",
+    "/inspect/",
+    "/jwt/",
+    "/csp/",
+    "/cidr/",
+    "/encode/",
+    "/password_generator/",
+  ]) {
+    assert.ok(footer.includes(`href="${toolHref}"`), `Footer missing link to ${toolHref}`);
+  }
+
+  const expiredBadges = (html.match(/class="badge-expired">Expired</g) || []).length;
+  assert.equal(expiredBadges, 2, "Both AWS certifications must show Expired badge");
+  assert.doesNotMatch(html, /renewal in progress/i, "Must not claim renewal in progress");
+  assert.doesNotMatch(html, /open to work/i, "Must not add open to work language");
+
+  assert.ok(fs.existsSync(path.join(ROOT, "images/og-card.png")), "OG card image missing");
+});
+
+test("password_generator: .hidden overrides .options-panel display:flex", () => {
+  const css = readRepoFile("password_generator/style.css");
+  assert.match(css, /\.hidden\s*\{\s*display:\s*none\s*!important;\s*\}/);
+  const html = readRepoFile("password_generator/index.html");
+  assert.match(html, /id="passphraseOptions"[^>]*\bhidden\b/);
+  assert.match(html, /<footer class="tool-footer">/);
+});
