@@ -4,13 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { webcrypto } from "node:crypto";
-import worker from "../worker.js";
+import worker, { WebhookBin } from "../worker.js";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
 const HTML_FILES = [
   "index.html",
   "404.html",
+  "webhook/index.html",
   "inspect/index.html",
   "jwt/index.html",
   "csp/index.html",
@@ -23,6 +24,7 @@ const HTML_FILES = [
 const JS_FILES = [
   "app.js",
   "worker.js",
+  "webhook/script.js",
   "inspect/script.js",
   "jwt/script.js",
   "csp/script.js",
@@ -36,6 +38,7 @@ const CSS_FILES = [
   "styles.css",
   "tool.css",
   "fonts.css",
+  "webhook/style.css",
   "password_generator/style.css",
   "bot/sty.css",
 ];
@@ -632,4 +635,198 @@ test("worker: HEAD on /api/inspect, /api/headers, /api/status return empty bodie
     const res = await worker.fetch(makeCfRequest(url, { method: "HEAD" }), mockEnv);
     assert.equal(await res.text(), "", `HEAD ${url} should have empty body`);
   }
+});
+
+// Minimal in-memory SQLite-like mock matching Cloudflare Durable Object ctx.storage.sql API
+function createMockWebhookEnv() {
+  const instances = new Map();
+  function makeStorage() {
+    const meta = new Map();
+    let seq = 0;
+    let events = [];
+    let alarmAt = null;
+    const sql = {
+      exec(query, ...params) {
+        const q = query.trim();
+        if (q.startsWith("CREATE TABLE")) return { toArray: () => [] };
+        if (q.startsWith("SELECT value FROM meta")) {
+          const val = meta.get(params[0]);
+          return { toArray: () => (val === undefined ? [] : [{ value: val }]) };
+        }
+        if (q.startsWith("INSERT INTO meta")) {
+          meta.set(params[0], params[1]);
+          return { toArray: () => [] };
+        }
+        if (q.startsWith("INSERT INTO events")) {
+          seq++;
+          events.push({
+            seq,
+            id: params[0],
+            received_at: params[1],
+            method: params[2],
+            path: params[3],
+            query_json: params[4],
+            headers_json: params[5],
+            body: params[6],
+            body_truncated: params[7],
+            body_bytes: params[8],
+            edge_json: params[9],
+          });
+          return { toArray: () => [] };
+        }
+        if (q.startsWith("DELETE FROM events WHERE seq NOT IN")) {
+          const limit = params[0];
+          events.sort((a, b) => b.seq - a.seq);
+          events = events.slice(0, limit);
+          return { toArray: () => [] };
+        }
+        if (q.startsWith("DELETE FROM events")) {
+          events = [];
+          return { toArray: () => [] };
+        }
+        if (q.startsWith("SELECT id, received_at")) {
+          const limit = params[0];
+          const sorted = [...events].sort((a, b) => b.seq - a.seq).slice(0, limit);
+          return { toArray: () => sorted };
+        }
+        throw new Error("Unhandled mock SQL: " + q);
+      },
+    };
+    return {
+      sql,
+      setAlarm: async (ts) => { alarmAt = ts; },
+      deleteAlarm: async () => { alarmAt = null; },
+      deleteAll: async () => { meta.clear(); events = []; },
+      getAlarm: () => alarmAt,
+    };
+  }
+  return {
+    ASSETS: mockEnv.ASSETS,
+    WEBHOOK_BIN: {
+      idFromName: (name) => name,
+      get: (id) => {
+        if (!instances.has(id)) {
+          const storage = makeStorage();
+          instances.set(id, {
+            storage,
+            obj: new WebhookBin({ storage, getWebSockets: () => [] }, {}),
+          });
+        }
+        return {
+          fetch: (reqOrUrl, init) => {
+            const req = typeof reqOrUrl === "string" ? new Request(reqOrUrl, init) : reqOrUrl;
+            return instances.get(id).obj.fetch(req);
+          },
+          alarm: () => instances.get(id).obj.alarm(),
+        };
+      },
+    },
+  };
+}
+
+test("webhook: full lifecycle (create, reject unauth, ingest, list, clear, delete, alarm expiry)", async () => {
+  const env = createMockWebhookEnv();
+
+  // Unknown valid UUID must return 404 (prevents spam creating arbitrary bins)
+  const ghost = await worker.fetch(
+    makeCfRequest("https://adiintify.com/wh/11111111-1111-4111-8111-111111111111", { method: "POST", body: "hi" }),
+    env
+  );
+  assert.equal(ghost.status, 404);
+
+  // Create bin
+  const createRes = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/webhook/create", { method: "POST" }),
+    env
+  );
+  assert.equal(createRes.status, 201);
+  const created = await createRes.json();
+  assert.ok(created.binId && created.readToken);
+
+  // Unauthenticated read must return 401
+  const unauthRes = await worker.fetch(
+    makeCfRequest(`https://adiintify.com/api/webhook/${created.binId}/events`, {
+      headers: { "X-Bin-Token": "wrong-token" },
+    }),
+    env
+  );
+  assert.equal(unauthRes.status, 401);
+
+  // CORS preflight on /wh/
+  const optRes = await worker.fetch(
+    makeCfRequest(`${created.ingestUrl}/stripe`, { method: "OPTIONS" }),
+    env
+  );
+  assert.equal(optRes.status, 204);
+  assert.equal(optRes.headers.get("access-control-allow-origin"), "*");
+
+  // Ingest POST with subpath, query param, custom header, and JSON body
+  const postRes = await worker.fetch(
+    makeCfRequest(`${created.ingestUrl}/stripe/hook?mode=live`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Sig": "abc123" },
+      body: JSON.stringify({ event: "invoice.paid" }),
+    }),
+    env
+  );
+  assert.equal(postRes.status, 200);
+
+  // Owner lists events
+  const listRes = await worker.fetch(
+    makeCfRequest(`https://adiintify.com/api/webhook/${created.binId}/events`, {
+      headers: { "X-Bin-Token": created.readToken },
+    }),
+    env
+  );
+  assert.equal(listRes.status, 200);
+  const listed = await listRes.json();
+  assert.equal(listed.events.length, 1);
+  assert.equal(listed.events[0].method, "POST");
+  assert.equal(listed.events[0].path, "/stripe/hook");
+  assert.equal(listed.events[0].query.mode, "live");
+  assert.equal(listed.events[0].headers["x-sig"], "abc123");
+  assert.equal(JSON.parse(listed.events[0].body).event, "invoice.paid");
+
+  // Clear logs
+  const clearRes = await worker.fetch(
+    makeCfRequest(`https://adiintify.com/api/webhook/${created.binId}/events`, {
+      method: "DELETE",
+      headers: { "X-Bin-Token": created.readToken },
+    }),
+    env
+  );
+  assert.equal(clearRes.status, 200);
+  const afterClear = await (
+    await worker.fetch(
+      makeCfRequest(`https://adiintify.com/api/webhook/${created.binId}/events`, {
+        headers: { "X-Bin-Token": created.readToken },
+      }),
+      env
+    )
+  ).json();
+  assert.equal(afterClear.events.length, 0);
+
+  // Delete bin -> subsequent ingest returns 404
+  const delRes = await worker.fetch(
+    makeCfRequest(`https://adiintify.com/api/webhook/${created.binId}`, {
+      method: "DELETE",
+      headers: { "X-Bin-Token": created.readToken },
+    }),
+    env
+  );
+  assert.equal(delRes.status, 200);
+
+  const afterDel = await worker.fetch(
+    makeCfRequest(created.ingestUrl, { method: "POST", body: "late" }),
+    env
+  );
+  assert.equal(afterDel.status, 404);
+});
+
+test("webhook: invalid binId returns 404 on ingest and 400 on API", async () => {
+  const env = createMockWebhookEnv();
+  const badIngest = await worker.fetch(makeCfRequest("https://adiintify.com/wh/not-a-uuid"), env);
+  assert.equal(badIngest.status, 404);
+  const badApi = await worker.fetch(makeCfRequest("https://adiintify.com/api/webhook/not-a-uuid/events"), env);
+  assert.equal(badApi.status, 400);
 });

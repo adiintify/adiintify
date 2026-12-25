@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Webhook Bin &amp; Live Request Logger | adiintify</title>
+  <meta name="description" content="Generate an isolated webhook URL with separate read-token access, real-time WebSocket updates, and 24-hour auto-expiry." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0a0c10" />
+  <link rel="canonical" href="https://adiintify.com/webhook/" />
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="stylesheet" href="/fonts.css?v=2" />
+  <link rel="stylesheet" href="/tool.css?v=1" />
+  <link rel="stylesheet" href="style.css?v=1" />
+  <script src="script.js?v=1" defer></script>
+</head>
+
+<body>
+  <div class="wrap wrap-wide">
+    <header class="topbar">
+      <a class="back-link" href="/">&larr; adiintify.com</a>
+      <span class="badge" id="connBadge">Initializing...</span>
+    </header>
+
+    <div class="page-head">
+      <h1>Webhook Bin</h1>
+      <p>Generate a unique URL to capture and inspect incoming HTTP requests in real time. Bins expire automatically after 24 hours (max 50 requests, 16 KB body each).</p>
+    </div>
+
+    <div class="notice-banner">
+      <strong>Security design:</strong> your public <code>/wh/&lt;id&gt;</code> URL can only <em>receive</em> requests. Reading or clearing logs requires a separate 256-bit read token stored hashed (SHA-256) in an isolated SQLite Durable Object. Do not send live production secrets to a testing bin.
+    </div>
+
+    <!-- Active Bin Controls -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Your Webhook URL</h2>
+        <span class="expiry-text" id="expiryLabel"></span>
+      </div>
+
+      <div class="url-row">
+        <input type="text" id="ingestUrlInput" readonly value="Creating bin..." aria-label="Webhook ingest URL" />
+        <button type="button" class="btn btn-primary btn-sm" id="copyUrlBtn">Copy URL</button>
+        <button type="button" class="btn btn-sm" id="copyCurlBtn">Copy curl</button>
+      </div>
+
+      <div class="btn-row controls-row">
+        <button type="button" class="btn btn-sm" id="sendTestBtn">Send test POST</button>
+        <button type="button" class="btn btn-sm" id="refreshBtn">Refresh</button>
+        <button type="button" class="btn btn-sm" id="clearBtn">Clear logs</button>
+        <button type="button" class="btn btn-sm" id="newBinBtn">New bin</button>
+        <button type="button" class="btn btn-sm btn-danger" id="deleteBinBtn">Delete bin</button>
+      </div>
+      <p class="notice" id="statusNotice" aria-live="polite"></p>
+    </section>
+
+    <!-- Master / Detail Log Viewer -->
+    <div class="bin-layout">
+      <aside class="card bin-list-card" aria-label="Captured requests">
+        <div class="card-head">
+          <h2>Requests (<span id="eventCount">0</span>)</h2>
+        </div>
+        <div class="event-list" id="eventList">
+          <p class="empty-state">Waiting for incoming requests...</p>
+        </div>
+      </aside>
+
+      <section class="card bin-detail-card" aria-label="Selected request details">
+        <div class="card-head">
+          <h2 id="detailTitle">Request Details</h2>
+          <button type="button" class="btn btn-sm" id="copyDetailBtn" disabled>Copy JSON</button>
+        </div>
+        <div id="detailEmpty">
+          <p class="empty-state">Send a GET, POST, PUT, PATCH, or DELETE request to your webhook URL above, or click <strong>Send test POST</strong>.</p>
+        </div>
+        <div id="detailContent" class="hidden">
+          <dl class="kv-list detail-summary" id="detailSummary"></dl>
+
+          <h3 class="sub-head">Headers</h3>
+          <dl class="kv-list" id="detailHeaders"></dl>
+
+          <div id="detailQueryWrap" class="hidden">
+            <h3 class="sub-head">Query Parameters</h3>
+            <pre class="code-box" id="detailQuery"></pre>
+          </div>
+
+          <h3 class="sub-head">Body <span class="body-meta" id="detailBodyMeta"></span></h3>
+          <pre class="code-box" id="detailBody">(empty)</pre>
+
+          <h3 class="sub-head">Edge Metadata</h3>
+          <dl class="kv-list" id="detailEdge"></dl>
+        </div>
+      </section>
+    </div>
+
+    <footer class="tool-footer">
+      <a href="/inspect/">HTTP Inspector</a>
+      <a href="/jwt/">JWT Auditor</a>
+      <a href="/csp/">CSP Builder</a>
+      <a href="/cidr/">CIDR Calculator</a>
+      <a href="/encode/">Hash &amp; Encode</a>
+      <a href="/password_generator/">Password Generator</a>
+    </footer>
+  </div>
+</body>
+
+</html>

@@ -28,6 +28,11 @@
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; upgrade-insecure-requests
 
+/webhook/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' wss://adiintify.com; object-src 'none'; upgrade-insecure-requests
+  X-Robots-Tag: noindex, nofollow
+
 /*.html
   Cache-Control: public, max-age=300, must-revalidate
 
