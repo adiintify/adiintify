@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Aditya Nama | Lead Security Engineer</title>
   <meta name="description" content="Aditya Nama (adiintify), Lead Security Engineer at Flipkart. Layer 7 security, Cloud &amp; Application Security, AWS CDK, and security automation." />
-  <meta name="theme-color" content="#0a0c10" />
+  <meta name="theme-color" content="#5c94fc" />
   <link rel="canonical" href="https://adiintify.com/" />
-  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
 
   <!-- Open Graph / Social -->
   <meta property="og:type" content="website" />
@@ -50,12 +50,21 @@
   <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/fonts.css?v=2" />
 
-  <link rel="stylesheet" href="/styles.css?v=5" />
-  <script src="/app.js?v=2" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=7" />
+  <script src="/app.js?v=4" defer></script>
 </head>
 
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Native CSS Scroll Progress Bar (Level Meter) -->
+  <div class="level-progress" aria-hidden="true"></div>
+
+  <!-- Toast for ? Block tips & Konami 1-UP -->
+  <div class="game-toast" id="gameToast" role="status" aria-live="polite" aria-hidden="true">
+    <span class="toast-tag" id="toastTag">+100</span>
+    <span class="toast-msg" id="toastMsg"></span>
+  </div>
 
   <!-- Identity Verification Gate ("adiintify yourself") -->
   <div class="id-gate is-hidden" id="idGate" role="dialog" aria-modal="true" aria-labelledby="idGateTitle">
@@ -177,6 +186,10 @@
           </a>
 
           <div class="header-actions">
+            <button class="qblock-btn" id="qBlockBtn" type="button" title="Hit the ? block for a coin &amp; security tip" aria-label="Hit question block for a coin and security tip">
+              <span class="qblock-glyph" aria-hidden="true">?</span>
+              <span class="coin-pop" id="coinPop" aria-hidden="true">+100</span>
+            </button>
             <a class="header-cta" href="#contact">Connect</a>
             <button class="menu-trigger" id="menuToggle" type="button" aria-expanded="false" aria-controls="outerNav" aria-label="Open navigation menu">
               <span class="menu-trigger-label">Menu</span>

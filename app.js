@@ -7,6 +7,91 @@
     yearEl.textContent = String(new Date().getFullYear());
   }
 
+  // Bouncing ? Block Coin & Security Tips + Konami 1-UP Easter Egg
+  const COINS_STORAGE_KEY = "adiintify_coins";
+  const SECURITY_TIPS = [
+    "Always validate JWT exp, iss, and aud before trusting claims.",
+    "Use crypto.getRandomValues() instead of Math.random() for secrets.",
+    "Keep connect-src 'none' on offline browser security tools.",
+    "Separate public webhook ingest URLs from private read tokens.",
+    "Pin GitHub Actions to full commit SHAs for supply-chain safety.",
+    "Remove Server and X-Powered-By version leaks at your edge.",
+  ];
+
+  const qBlockBtn = document.getElementById("qBlockBtn");
+  const gameToast = document.getElementById("gameToast");
+  const toastTag = document.getElementById("toastTag");
+  const toastMsg = document.getElementById("toastMsg");
+
+  let toastTimer = 0;
+
+  function showToast(tag, message) {
+    if (!gameToast || !toastTag || !toastMsg) return;
+    toastTag.textContent = tag;
+    toastMsg.textContent = message;
+    gameToast.classList.add("is-visible");
+    gameToast.setAttribute("aria-hidden", "false");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      gameToast.classList.remove("is-visible");
+      gameToast.setAttribute("aria-hidden", "true");
+    }, 3200);
+  }
+
+  let coins = 0;
+  try {
+    coins = parseInt(window.localStorage.getItem(COINS_STORAGE_KEY) || "0", 10) || 0;
+  } catch {
+    coins = 0;
+  }
+
+  function popCoin(customTag, customMsg) {
+    coins += 1;
+    try {
+      window.localStorage.setItem(COINS_STORAGE_KEY, String(coins));
+    } catch {
+      // ignore
+    }
+    if (qBlockBtn) {
+      qBlockBtn.classList.remove("is-bumping");
+      void qBlockBtn.offsetWidth;
+      qBlockBtn.classList.add("is-bumping");
+    }
+    if (customTag && customMsg) {
+      showToast(customTag, customMsg);
+    } else if (coins === SECURITY_TIPS.length) {
+      showToast("1-UP", `Coin #${coins}! All security tips unlocked.`);
+    } else {
+      const tip = SECURITY_TIPS[(coins - 1) % SECURITY_TIPS.length];
+      showToast(`COIN #${coins}`, tip);
+    }
+  }
+
+  if (qBlockBtn) {
+    qBlockBtn.addEventListener("click", () => popCoin());
+  }
+
+  // Konami Code Easter Egg (Up Up Down Down Left Right Left Right B A)
+  const KONAMI = [
+    "ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown",
+    "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight",
+    "b", "a",
+  ];
+  let konamiPos = 0;
+  document.addEventListener("keydown", (event) => {
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (key === KONAMI[konamiPos]) {
+      konamiPos += 1;
+      if (konamiPos === KONAMI.length) {
+        konamiPos = 0;
+        coins += 4;
+        popCoin("1-UP", `Konami code unlocked! Bonus coins collected (total: ${coins}).`);
+      }
+    } else {
+      konamiPos = key === KONAMI[0] ? 1 : 0;
+    }
+  });
+
   // Identity Verification Gate ("adiintify yourself")
   const idGate = document.getElementById("idGate");
   const idGateForm = document.getElementById("idGateForm");
