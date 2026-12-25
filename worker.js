@@ -197,6 +197,8 @@ export class WebhookBin {
   }
 
   async fetch(request) {
+    // Ensure schema exists even after storage.deleteAll() on a warm DO instance
+    this.initSchema();
     const url = new URL(request.url);
     const internalPath = url.pathname;
 
@@ -287,7 +289,18 @@ export class WebhookBin {
       }
     }
 
+    const internalEdgeRaw = request.headers.get("x-internal-edge");
     const { headers } = collectHeaders(request, false);
+    delete headers["x-internal-edge"];
+    let edgeInfo = getEdgeInfo(request);
+    if (internalEdgeRaw) {
+      try {
+        edgeInfo = JSON.parse(internalEdgeRaw);
+      } catch {
+        // fallback to request.cf
+      }
+    }
+
     let body = "";
     let bodyBytes = 0;
     let bodyTruncated = false;
@@ -317,7 +330,7 @@ export class WebhookBin {
       body,
       bodyTruncated,
       bodyBytes,
-      edge: getEdgeInfo(request),
+      edge: edgeInfo,
     };
     delete event.query.__subpath;
 
@@ -444,14 +457,14 @@ export default {
           ? undefined
           : await request.arrayBuffer();
 
+      const forwardHeaders = new Headers(request.headers);
+      forwardHeaders.set("x-internal-edge", JSON.stringify(getEdgeInfo(request)));
+
       const forwardReq = new Request(forwardUrl.toString(), {
         method: request.method,
-        headers: request.headers,
+        headers: forwardHeaders,
         body: bodyData,
       });
-      if (request.cf) {
-        Object.defineProperty(forwardReq, "cf", { value: request.cf, configurable: true });
-      }
       return stub.fetch(forwardReq);
     }
 

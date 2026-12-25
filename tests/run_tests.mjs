@@ -645,10 +645,12 @@ function createMockWebhookEnv() {
     let seq = 0;
     let events = [];
     let alarmAt = null;
+    let schemaReady = false;
     const sql = {
       exec(query, ...params) {
         const q = query.trim();
-        if (q.startsWith("CREATE TABLE")) return { toArray: () => [] };
+        if (q.startsWith("CREATE TABLE")) { schemaReady = true; return { toArray: () => [] }; }
+        if (!schemaReady) throw new Error("no such table: meta");
         if (q.startsWith("SELECT value FROM meta")) {
           const val = meta.get(params[0]);
           return { toArray: () => (val === undefined ? [] : [{ value: val }]) };
@@ -696,7 +698,7 @@ function createMockWebhookEnv() {
       sql,
       setAlarm: async (ts) => { alarmAt = ts; },
       deleteAlarm: async () => { alarmAt = null; },
-      deleteAll: async () => { meta.clear(); events = []; },
+      deleteAll: async () => { meta.clear(); events = []; schemaReady = false; },
       getAlarm: () => alarmAt,
     };
   }
@@ -785,6 +787,8 @@ test("webhook: full lifecycle (create, reject unauth, ingest, list, clear, delet
   assert.equal(listed.events[0].path, "/stripe/hook");
   assert.equal(listed.events[0].query.mode, "live");
   assert.equal(listed.events[0].headers["x-sig"], "abc123");
+  assert.equal(listed.events[0].headers["x-internal-edge"], undefined);
+  assert.equal(listed.events[0].edge.colo, "BLR");
   assert.equal(JSON.parse(listed.events[0].body).event, "invoice.paid");
 
   // Clear logs
