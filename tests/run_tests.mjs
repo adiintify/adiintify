@@ -316,12 +316,10 @@ test("password_generator: uses CSPRNG only and has 256 unique words", () => {
 });
 
 test("csp tool: hardened _headers scores A+ and weak sample scores poorly", () => {
-  const headersSample = readRepoFile("_headers")
-    .split(/\r?\n/)
-    .slice(1, 10)
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join("\n");
+  const raw = readRepoFile("_headers").split(/\r?\n/);
+  const globalHeaders = raw.slice(1, 8).map((l) => l.trim()).filter(Boolean);
+  const cspLine = raw.find((l) => l.trim().startsWith("Content-Security-Policy:") && l.includes("connect-src 'none'")).trim();
+  const headersSample = [cspLine, ...globalHeaders].join("\n");
 
   const elements = new Map();
   const makeEl = (id) => {
