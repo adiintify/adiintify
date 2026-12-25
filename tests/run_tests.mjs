@@ -230,6 +230,9 @@ test("wrangler.jsonc: valid config with existing entry point and assets director
   assert.equal(cfg.name, "adiintify");
   assert.ok(fs.existsSync(path.join(ROOT, cfg.main)), "worker entry missing");
   assert.equal(cfg.assets.not_found_handling, "404-page");
+  assert.ok(Array.isArray(cfg.assets.run_worker_first));
+  assert.ok(cfg.assets.run_worker_first.includes("/wh/*"), "run_worker_first must include /wh/*");
+  assert.ok(cfg.assets.run_worker_first.includes("/api/*"), "run_worker_first must include /api/*");
 });
 
 test("internal links & assets: every local href/src resolves on disk", () => {
