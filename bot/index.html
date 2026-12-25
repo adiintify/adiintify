@@ -2,55 +2,70 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Adiintify Bot</title>
-    <link rel="stylesheet" href="sty.css" />
-    <link rel="icon" href="bot.ico" type="image/x-icon" />
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Adiintify Bot — Interactive Terminal</title>
+  <meta name="description" content="Interactive retro Matrix terminal chatbot about Aditya Nama (adiintify) — Lead Security Engineer at Flipkart." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="canonical" href="https://adiintify.com/bot/" />
+  <link rel="icon" href="bot.ico" type="image/x-icon" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;1,400&amp;family=Press+Start+2P&amp;display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="sty.css" />
+  <script src="scc.js" defer></script>
 </head>
 
 <body>
-    <canvas id="canvas"></canvas>
+  <canvas id="canvas" aria-hidden="true"></canvas>
 
-    <div class="chatbot-container">
-        <div class="chatbot-header">
-            <img src="bot.png" alt="Bot Icon" class="bot-icon" />
-            <h2>Adiintify</h2>
-        </div>
+  <main class="chatbot-container">
+    <header class="chatbot-header">
+      <a class="header-link" href="/">&larr; Home</a>
+      <div class="header-title">
+        <img src="bot.png" alt="" class="bot-icon" />
+        <h1>Adiintify Bot</h1>
+      </div>
+      <button type="button" class="header-btn" id="motionToggle" aria-pressed="false">Pause BG</button>
+    </header>
 
-        <div class="chatbot-messages" id="chatbotMessages">
-            <div class="chatbot-message">
-                <p><b>🛡️ Welcome to Adiintify BOT! 🛡️</b></p>
-                <p>
-                    I’m your friendly neighborhood security sentinel. I know where your
-                    secrets live—unless you encrypt them, of course. 😎<br />
-                    Select an option below, but remember: <i>trust no one, verify everything</i>!
-                </p>
-            </div>
-        </div>
-
-        <div class="chatbot-options">
-            <button onclick="reply('passwordGenerator')">
-                Use Password Generator 🔑
-            </button>
-            <button onclick="reply('contact')">Contact Information 📧</button>
-            <button onclick="reply('work')">Work Experience 💼</button>
-            <button onclick="reply('skills')">Skills 🛠️</button>
-            <button onclick="reply('certifications')">Certifications 🎖️</button>
-            <button onclick="reply('projects')">Projects 🚧</button>
-            <button onclick="reply('education')">Education 🎓</button>
-            <button onclick="reply('community')">Community Contributions 🌐</button>
-            <button onclick="reply('github')">GitHub 🐙</button>
-            <button onclick="reply('linkedin')">LinkedIn 🔗</button>
-            <button onclick="reply('medium')">Medium ✍️</button>
-            <button onclick="reply('credly')">Credly 📜</button>
-            <button onclick="reply('holopin')">Holopin 🎫</button>
-            <button onclick="reply('twitter')">Twitter 🐦</button>
-        </div>
+    <div class="chatbot-messages" id="chatbotMessages" role="log" aria-live="polite" aria-label="Chat transcript">
+      <div class="chatbot-message">
+        <p class="msg-title">Welcome to Adiintify BOT</p>
+        <p>
+          I'm your friendly neighborhood security sentinel. I know where your secrets live — unless you encrypt them, of course.
+          Pick an option below, or type a command (try <code>help</code>). Remember: <em>trust no one, verify everything</em>.
+        </p>
+      </div>
     </div>
 
-    <script src="scc.js"></script>
+    <div class="chatbot-options" role="group" aria-label="Quick topics">
+      <button type="button" data-topic="passwordGenerator">Password Generator</button>
+      <button type="button" data-topic="work">Work Experience</button>
+      <button type="button" data-topic="skills">Skills</button>
+      <button type="button" data-topic="certifications">Certifications</button>
+      <button type="button" data-topic="projects">Projects</button>
+      <button type="button" data-topic="education">Education</button>
+      <button type="button" data-topic="community">Community</button>
+      <button type="button" data-topic="contact">Contact</button>
+      <button type="button" data-topic="github">GitHub</button>
+      <button type="button" data-topic="linkedin">LinkedIn</button>
+      <button type="button" data-topic="medium">Medium</button>
+      <button type="button" data-topic="credly">Credly</button>
+      <button type="button" data-topic="holopin">Holopin</button>
+      <button type="button" data-topic="x">X</button>
+      <button type="button" data-topic="clear" class="btn-muted">Clear</button>
+    </div>
+
+    <form class="chatbot-input-row" id="chatForm" autocomplete="off">
+      <label class="sr-only" for="chatInput">Type a command</label>
+      <span class="input-prompt" aria-hidden="true">&gt;</span>
+      <input type="text" id="chatInput" placeholder="type help, work, skills, certs, clear..." maxlength="64" />
+      <button type="submit">Run</button>
+    </form>
+  </main>
 </body>
 
 </html>

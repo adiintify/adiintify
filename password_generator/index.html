@@ -2,119 +2,179 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Password Generator</title>
-    <link rel="icon" href="favicon.ico" type="image/x-icon" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Password &amp; Passphrase Generator — adiintify</title>
+  <meta name="description" content="Client-side CSPRNG password and passphrase generator powered by crypto.getRandomValues() with rejection sampling and live entropy estimate." />
+  <meta name="theme-color" content="#0a0c10" />
+  <link rel="canonical" href="https://adiintify.com/password_generator/" />
+  <link rel="icon" href="favicon.ico" type="image/x-icon" />
 
-    <!-- Retro Font -->
-    <link href="https://fonts.googleapis.com/css?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet" />
 
-    <link rel="stylesheet" href="style.css" />
-    <script src="script.js" defer></script>
+  <link rel="stylesheet" href="style.css" />
+  <script src="script.js" defer></script>
 </head>
 
 <body>
-    <div class="container">
-        <h1 class="title blink">Password Generator</h1>
+  <header class="topbar">
+    <a class="back-link" href="/">&larr; adiintify.com</a>
+    <span class="badge-secure">CSPRNG · Local only</span>
+  </header>
 
-        <!-- Display + Copy -->
-        <div class="password-area">
-            <h3 class="password-display" id="passwordDisplay">************</h3>
-            <button id="copyBtn" class="copy-btn" title="Copy to clipboard">
-                Copy
-            </button>
+  <main class="container">
+    <div class="header-block">
+      <h1>Password Generator</h1>
+      <p class="subtitle">Cryptographically secure generation using <code>crypto.getRandomValues()</code> with rejection sampling. Nothing leaves your browser.</p>
+    </div>
+
+    <!-- Mode Switch -->
+    <div class="mode-switch" role="tablist" aria-label="Generation mode">
+      <button type="button" class="mode-tab active" id="modePasswordBtn" role="tab" aria-selected="true" aria-controls="passwordOptions">Random Password</button>
+      <button type="button" class="mode-tab" id="modePassphraseBtn" role="tab" aria-selected="false" aria-controls="passphraseOptions">Passphrase</button>
+    </div>
+
+    <!-- Output -->
+    <section class="output-card" aria-label="Generated output">
+      <div class="password-area">
+        <output class="password-display" id="passwordDisplay" aria-live="polite">Generating…</output>
+        <div class="output-actions">
+          <button type="button" id="copyBtn" class="btn-icon" title="Copy to clipboard">Copy</button>
+          <button type="button" id="regenBtn" class="btn-icon primary" title="Generate new">New</button>
+        </div>
+      </div>
+
+      <div class="meter-row">
+        <div class="strength-track" aria-hidden="true">
+          <div class="strength-fill" id="strengthFill"></div>
+        </div>
+        <div class="strength-meta">
+          <span id="strengthLabel" class="strength-label">—</span>
+          <span id="entropyValue" class="entropy-value">0 bits</span>
+        </div>
+      </div>
+
+      <p class="status-notice" id="statusNotice" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Controls Form -->
+    <form id="passwordGeneratorForm" class="form">
+      <!-- Random Password Options -->
+      <div id="passwordOptions" class="options-panel" role="tabpanel" aria-labelledby="modePasswordBtn">
+        <div class="control-group">
+          <div class="range-head">
+            <label for="lengthSlider">Length</label>
+            <span id="lengthValue" class="range-value">20</span>
+          </div>
+          <input type="range" id="lengthSlider" min="8" max="64" value="20" />
         </div>
 
-        <!-- Form -->
-        <form id="passwordGeneratorForm" class="form">
-            <!-- Length slider -->
-            <div class="form-row">
-                <label for="lengthSlider">
-                    Length: <span id="lengthValue">10</span>
-                </label>
-                <input type="range" id="lengthSlider" min="4" max="64" value="10" />
-            </div>
+        <fieldset class="fieldset">
+          <legend>Character Sets</legend>
+          <div class="checkbox-grid">
+            <label class="check-item" for="includeUppercase">
+              <input type="checkbox" id="includeUppercase" checked />
+              <span>Uppercase (A–Z)</span>
+            </label>
+            <label class="check-item" for="includeLowercase">
+              <input type="checkbox" id="includeLowercase" checked />
+              <span>Lowercase (a–z)</span>
+            </label>
+            <label class="check-item" for="includeNumbers">
+              <input type="checkbox" id="includeNumbers" checked />
+              <span>Numbers (0–9)</span>
+            </label>
+            <label class="check-item" for="includeSymbols">
+              <input type="checkbox" id="includeSymbols" checked />
+              <span>Symbols (!@#$%…)</span>
+            </label>
+            <label class="check-item" for="includeSpaces">
+              <input type="checkbox" id="includeSpaces" />
+              <span>Spaces</span>
+            </label>
+          </div>
 
-            <!-- Character‐set options -->
-            <fieldset class="fieldset">
-                <legend>Character Sets</legend>
+          <div class="text-row">
+            <label for="customCharacterSet">Custom character set (optional — overrides toggles above)</label>
+            <input type="text" id="customCharacterSet" placeholder="e.g. ABCdef012345!@#" autocomplete="off" spellcheck="false" />
+          </div>
+        </fieldset>
 
-                <div class="form-row">
-                    <input type="checkbox" id="includeUppercase" checked />
-                    <label for="includeUppercase">Uppercase (A-Z)</label>
-                </div>
-                <div class="form-row">
-                    <input type="checkbox" id="includeLowercase" checked />
-                    <label for="includeLowercase">Lowercase (a-z)</label>
-                </div>
-                <div class="form-row">
-                    <input type="checkbox" id="includeNumbers" checked />
-                    <label for="includeNumbers">Numbers (0-9)</label>
-                </div>
-                <div class="form-row">
-                    <input type="checkbox" id="includeSymbols" checked />
-                    <label for="includeSymbols">Symbols (!@#$%)</label>
-                </div>
-                <div class="form-row">
-                    <input type="checkbox" id="includeSpaces" checked />
-                    <label for="includeSpaces">Spaces</label>
-                </div>
+        <fieldset class="fieldset">
+          <legend>Rules &amp; Exclusions</legend>
+          <div class="checkbox-grid">
+            <label class="check-item" for="requireEachType">
+              <input type="checkbox" id="requireEachType" checked />
+              <span>Include each selected set</span>
+            </label>
+            <label class="check-item" for="excludeSimilarCharacters">
+              <input type="checkbox" id="excludeSimilarCharacters" />
+              <span>Exclude similar (i, l, 1, L, o, 0, O)</span>
+            </label>
+            <label class="check-item" for="excludeAmbiguousCharacters">
+              <input type="checkbox" id="excludeAmbiguousCharacters" />
+              <span>Exclude ambiguous ({ } [ ] / \ ' " ` ~ , ; : . &lt; &gt;)</span>
+            </label>
+            <label class="check-item" for="noRepeatCharacters">
+              <input type="checkbox" id="noRepeatCharacters" />
+              <span>No repeat characters</span>
+            </label>
+          </div>
+        </fieldset>
+      </div>
 
-                <div class="form-row">
-                    <input type="text" id="customCharacterSet" placeholder="Custom set (e.g. ABC123!@#)" />
-                    <label for="customCharacterSet">Custom Character Set</label>
-                </div>
-            </fieldset>
+      <!-- Passphrase Options -->
+      <div id="passphraseOptions" class="options-panel hidden" role="tabpanel" aria-labelledby="modePassphraseBtn">
+        <div class="control-group">
+          <div class="range-head">
+            <label for="wordCountSlider">Words</label>
+            <span id="wordCountValue" class="range-value">5</span>
+          </div>
+          <input type="range" id="wordCountSlider" min="4" max="10" value="5" />
+        </div>
 
-            <!-- Exclusions & Extras -->
-            <fieldset class="fieldset">
-                <legend>Exclusions & Extras</legend>
+        <fieldset class="fieldset">
+          <legend>Passphrase Format</legend>
+          <div class="text-row">
+            <label for="separatorSelect">Separator</label>
+            <select id="separatorSelect">
+              <option value="-" selected>Hyphen (-)</option>
+              <option value="_">Underscore (_)</option>
+              <option value=".">Period (.)</option>
+              <option value=" ">Space ( )</option>
+            </select>
+          </div>
+          <div class="checkbox-grid">
+            <label class="check-item" for="capitalizeWords">
+              <input type="checkbox" id="capitalizeWords" checked />
+              <span>Capitalize words</span>
+            </label>
+            <label class="check-item" for="includeNumberWord">
+              <input type="checkbox" id="includeNumberWord" />
+              <span>Append random number (0–99)</span>
+            </label>
+          </div>
+        </fieldset>
+      </div>
 
-                <div class="form-row">
-                    <input type="checkbox" id="excludeSimilarCharacters" checked />
-                    <label for="excludeSimilarCharacters">Exclude Similar (i, l, 1, I, o, 0)</label>
-                </div>
-                <div class="form-row">
-                    <input type="checkbox" id="excludeAmbiguousCharacters" checked />
-                    <label for="excludeAmbiguousCharacters">Exclude Ambiguous ({ } [ ] / \ ' " ` ~ , ; : . <>)</label>
-                </div>
-                <div class="form-row">
-                    <input type="checkbox" id="includeLeetSpeak" />
-                    <label for="includeLeetSpeak">Leet Speak (E→3, A→4)</label>
-                </div>
-                <div class="form-row">
-                    <input type="checkbox" id="randomizeLength" />
-                    <label for="randomizeLength">Randomize Length (4–64)</label>
-                </div>
-                <div class="form-row">
-                    <input type="checkbox" id="noRepeatCharacters" />
-                    <label for="noRepeatCharacters">No Repeat Chars</label>
-                </div>
-            </fieldset>
+      <div class="buttons-row">
+        <button type="submit" class="btn btn-primary">Generate</button>
+        <button type="button" id="resetBtn" class="btn btn-secondary">Reset Defaults</button>
+      </div>
+    </form>
 
-            <!-- Case Formatting -->
-            <fieldset class="fieldset">
-                <legend>Case Formatting</legend>
-
-                <div class="form-row">
-                    <input type="checkbox" id="camelCase" />
-                    <label for="camelCase">Camel Case</label>
-                </div>
-                <div class="form-row">
-                    <input type="checkbox" id="kebabCase" />
-                    <label for="kebabCase">Kebab Case</label>
-                </div>
-            </fieldset>
-
-            <div class="buttons-row">
-                <button type="submit" class="btn">Generate</button>
-                <button type="button" id="resetBtn" class="btn secondary">
-                    Reset Defaults
-                </button>
-            </div>
-        </form>
-    </div>
+    <details class="security-notes">
+      <summary>How randomness &amp; entropy are calculated</summary>
+      <ul>
+        <li>Uses the browser's <code>window.crypto.getRandomValues()</code> CSPRNG — never <code>Math.random()</code>.</li>
+        <li>Applies rejection sampling when mapping random integers to a pool size so every character/word has exact uniform probability (no modulo bias).</li>
+        <li>Entropy is computed in bits as <code>L × log₂(N)</code> for independent draws, or <code>log₂(P(N, L))</code> when no-repeat is active.</li>
+        <li>This page enforces <code>connect-src 'none'</code> via HTTP headers, so it cannot transmit generated values over the network.</li>
+      </ul>
+    </details>
+  </main>
 </body>
 
 </html>

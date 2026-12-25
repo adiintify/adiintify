@@ -1,14 +1,23 @@
 name: Latest blog post workflow
+
 on:
   schedule:
-    - cron: "0 * * * *"
+    # Run once daily at 06:00 UTC instead of hourly
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   update-readme-with-blog:
-    name: Update this repo's README with latest blog posts
+    name: Update README with latest Medium posts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      - uses: gautamkrishnar/blog-post-workflow@master
+      # Tip: for strict supply-chain pinning, replace major tags with full commit SHAs (or manage via Dependabot/Renovate).
+      - uses: actions/checkout@v4
+      - uses: gautamkrishnar/blog-post-workflow@v1
         with:
           max_post_count: "4"
           feed_list: "https://medium.com/feed/@spoofing"
+          enable_keepalive: false

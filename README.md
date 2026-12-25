@@ -1,12 +1,12 @@
-<h1>Hi 👋, I'm Aditya Nama</h1>
+# Hi, I'm Aditya Nama (`adiintify`)
 
-<a href="https://git.io/typing-svg"><img src="https://readme-typing-svg.demolab.com/?font=Montserrat&weight=500&pause=1000&color=E08E0B&vCenter=true&width=435&lines=Lead+Security+Engineer+at+Flipkart" alt="Typing SVG" /></a>
+**Lead Security Engineer at Flipkart** — focused on **Layer 7 Security**, **Cloud & Application Security**, and **AWS CDK**.
 
-- 🧠 Curious by default
-- 🧪 Always building & learning
-- 💬 Ask me about **Layer 7 Security, Cloud & Application Security, or AWS CDK**
-- 🤖 [Adiintify Bot](https://adiintify.com/bot/) – Fun interactive chatbot about me
-- 🔐 [Password Generator](https://adiintify.com/password_generator/) – Secure password generator with full customization
+- 🌐 **Portfolio:** [adiintify.com](https://adiintify.com) (also reachable via [adityanama.com](https://adityanama.com))
+- 🔐 **Password Generator:** [adiintify.com/password_generator/](https://adiintify.com/password_generator/) — client-side CSPRNG password & passphrase tool
+- 🤖 **Adiintify Bot:** [adiintify.com/bot/](https://adiintify.com/bot/) — interactive retro terminal Q&A
+- 📫 **Email:** [complex@duck.com](mailto:complex@duck.com)
+- 🧩 **Community:** AWS Community Builder · DEF CON Delhi Group (DC9111) Core Team · NULLCON & BSides Delhi Volunteer
 
 ## 📚 Featured Blog Posts
 
@@ -17,53 +17,18 @@
 - [AWS Config, Cloud Custodian, or Both?](https://spoofing.medium.com/aws-config-cloud-custodian-or-both-98908e0b24ea?source=rss-f81a86e26f17------2)
 <!-- BLOG-POST-LIST:END -->
 
-## 🌐 Connect With Me
+## 🛠️ Core Stack
+
+- **Cloud & Edge:** AWS, AWS CDK, Cloudflare, Terraform, Docker, Linux
+- **Security:** WAF, Bot & DDoS Defense, Cloud Custodian, Security Hub, Burp Suite, Wireshark
+- **Languages:** TypeScript, JavaScript, Python, SQL, Bash, PowerShell
+- **Creative:** Adobe After Effects, Adobe Illustrator
+
+## 🌐 Connect
 
 <p align="left">
-  <a href="https://twitter.com/adiintify" target="_blank"><img src="images/twitter.svg" alt="Twitter - Aditya Nama" height="40" width="40" /></a>
-  <a href="https://www.linkedin.com/in/adiintify/" target="_blank"><img src="images/linkedin.svg" alt="LinkedIn - Aditya Nama" height="40" width="40" /></a>
-  <a href="https://spoofing.medium.com/" target="_blank"><img src="images/medium.svg" alt="Medium - @spoofing" height="40" width="40" /></a>
-  <a href="https://www.credly.com/users/adiintify/badges" target="_blank"><img src="images/credly.svg" alt="Credly - Aditya Nama" height="40" width="40" /></a>
+  <a href="https://www.linkedin.com/in/adiintify/" target="_blank" rel="noopener noreferrer"><img src="images/linkedin.svg" alt="LinkedIn - Aditya Nama" height="36" width="36" /></a>
+  <a href="https://spoofing.medium.com/" target="_blank" rel="noopener noreferrer"><img src="images/medium.svg" alt="Medium - @spoofing" height="36" width="36" /></a>
+  <a href="https://x.com/adiintify" target="_blank" rel="noopener noreferrer"><img src="images/twitter.svg" alt="X - @adiintify" height="36" width="36" /></a>
+  <a href="https://www.credly.com/users/adiintify/badges" target="_blank" rel="noopener noreferrer"><img src="images/credly.svg" alt="Credly - Aditya Nama" height="36" width="36" /></a>
 </p>
-
----
-
-## 🛠️ Skills
-
-**Languages**  
-![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white)
-![Python](https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)
-
-**Cloud & Infra**  
-![AWS](https://img.shields.io/badge/AWS-%23FF9900.svg?style=for-the-badge&logo=amazon-aws&logoColor=white)
-![Terraform](https://img.shields.io/badge/terraform-%235835CC.svg?style=for-the-badge&logo=terraform&logoColor=white)
-![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
-
-**Creative Tools**  
-![Adobe After Effects](https://img.shields.io/badge/Adobe%20After%20Effects-9999FF.svg?style=for-the-badge&logo=Adobe%20After%20Effects&logoColor=white)
-![Adobe Illustrator](https://img.shields.io/badge/adobeillustrator-%23FF9A00.svg?style=for-the-badge&logo=adobeillustrator&logoColor=white)
-
----
-
-## 📊 GitHub Stats
-
-<p align="left">
-  <img src="https://github-readme-stats.vercel.app/api?username=adiintify&theme=tokyonight&hide_border=false&include_all_commits=true&count_private=true" alt="Aditya's GitHub Stats" />
-  <br/>
-  <img src="https://github-readme-streak-stats.herokuapp.com/?user=adiintify&theme=tokyonight&hide_border=false" alt="GitHub Streak" />
-  <br/>
-  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=adiintify&theme=tokyonight&hide_border=false&layout=compact" alt="Top Languages" />
-</p>
-
----
-
-## 🏆 GitHub Trophies
-
-<p align="left">
-  <img src="https://github-profile-trophy.vercel.app/?username=adiintify&theme=tokyonight&no-frame=false&no-bg=true&margin-w=4" alt="GitHub Trophies" />
-</p>
-
----
-
-![](https://komarev.com/ghpvc/?username=adiintify&style=flat-square)
