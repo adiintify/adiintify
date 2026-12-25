@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Password &amp; Passphrase Generator — adiintify</title>
+  <title>Password &amp; Passphrase Generator | adiintify</title>
   <meta name="description" content="Client-side CSPRNG password and passphrase generator powered by crypto.getRandomValues() with rejection sampling and live entropy estimate." />
   <meta name="theme-color" content="#0a0c10" />
   <link rel="canonical" href="https://adiintify.com/password_generator/" />
@@ -51,7 +51,7 @@
           <div class="strength-fill" id="strengthFill"></div>
         </div>
         <div class="strength-meta">
-          <span id="strengthLabel" class="strength-label">—</span>
+          <span id="strengthLabel" class="strength-label">-</span>
           <span id="entropyValue" class="entropy-value">0 bits</span>
         </div>
       </div>
@@ -97,7 +97,7 @@
           </div>
 
           <div class="text-row">
-            <label for="customCharacterSet">Custom character set (optional — overrides toggles above)</label>
+            <label for="customCharacterSet">Custom character set (optional, overrides toggles above)</label>
             <input type="text" id="customCharacterSet" placeholder="e.g. ABCdef012345!@#" autocomplete="off" spellcheck="false" />
           </div>
         </fieldset>
@@ -168,7 +168,7 @@
     <details class="security-notes">
       <summary>How randomness &amp; entropy are calculated</summary>
       <ul>
-        <li>Uses the browser's <code>window.crypto.getRandomValues()</code> CSPRNG — never <code>Math.random()</code>.</li>
+        <li>Uses the browser's <code>window.crypto.getRandomValues()</code> CSPRNG, never <code>Math.random()</code>.</li>
         <li>Applies rejection sampling when mapping random integers to a pool size so every character/word has exact uniform probability (no modulo bias).</li>
         <li>Entropy is computed in bits as <code>L × log₂(N)</code> for independent draws, or <code>log₂(P(N, L))</code> when no-repeat is active.</li>
         <li>This page enforces <code>connect-src 'none'</code> via HTTP headers, so it cannot transmit generated values over the network.</li>

@@ -1,10 +1,10 @@
 # Hi, I'm Aditya Nama (`adiintify`)
 
-**Lead Security Engineer at Flipkart** — focused on **Layer 7 Security**, **Cloud & Application Security**, and **AWS CDK**.
+**Lead Security Engineer at Flipkart**, focused on **Layer 7 Security**, **Cloud & Application Security**, and **AWS CDK**.
 
 - 🌐 **Portfolio:** [adiintify.com](https://adiintify.com) (also reachable via [adityanama.com](https://adityanama.com))
-- 🔐 **Password Generator:** [adiintify.com/password_generator/](https://adiintify.com/password_generator/) — client-side CSPRNG password & passphrase tool
-- 🤖 **Adiintify Bot:** [adiintify.com/bot/](https://adiintify.com/bot/) — interactive retro terminal Q&A
+- 🔐 **Password Generator:** [adiintify.com/password_generator/](https://adiintify.com/password_generator/): client-side CSPRNG password & passphrase tool
+- 🤖 **Adiintify Bot:** [adiintify.com/bot/](https://adiintify.com/bot/): interactive retro terminal Q&A
 - 📫 **Email:** [complex@duck.com](mailto:complex@duck.com)
 - 🧩 **Community:** AWS Community Builder · DEF CON Delhi Group (DC9111) Core Team · NULLCON & BSides Delhi Volunteer
 

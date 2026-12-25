@@ -239,7 +239,7 @@
 
       case "whoami":
         nodes = [
-          makePara([el("strong", "", "Aditya Nama (adiintify)"), " — Lead Security Engineer at Flipkart."]),
+          makePara([el("strong", "", "Aditya Nama (adiintify)"), ", Lead Security Engineer at Flipkart."]),
           el("p", "msg-note", "Layer 7 Security · Cloud & AppSec · AWS CDK"),
         ];
         break;
@@ -247,7 +247,7 @@
       case "passwordGenerator":
         nodes = [
           el("p", "", "Redirecting you to the CSPRNG Password & Passphrase Generator..."),
-          el("p", "msg-note", "Remember: a password is like toothpaste — once it's out, you can't stuff it back in the tube."),
+          el("p", "msg-note", "Remember: a password is like toothpaste. Once it's out, you can't stuff it back in the tube."),
         ];
         window.setTimeout(() => {
           window.location.href = "../password_generator/";
@@ -266,23 +266,23 @@
 
       case "work":
         nodes = [
-          makePara([el("strong", "", "Flipkart — Lead Security Engineer"), " ", el("em", "", "(Present)")]),
+          makePara([el("strong", "", "Flipkart | Lead Security Engineer"), " ", el("em", "", "(Present)")]),
           el("p", "msg-note", "Leading Layer 7, cloud, and application security initiatives. (Update dates & highlights here.)"),
-          makePara([el("strong", "", "Nykaa — Senior Security Engineer"), " ", el("em", "", "(Dec 2022 – Jul 2024)")]),
+          makePara([el("strong", "", "Nykaa | Senior Security Engineer"), " ", el("em", "", "(Dec 2022 – Jul 2024)")]),
           makeList([
             "Built and deployed WAF rules to block malicious bots.",
             "Hardened DDoS protection across production web surfaces.",
-            "Automated Cloud Custodian policies — cloud bouncers checking IDs before anything gets in.",
+            "Automated Cloud Custodian policies: cloud bouncers checking IDs before anything gets in.",
             "Integrated AWS Security Hub for centralized posture visibility.",
           ]),
-          makePara([el("strong", "", "Great Learning — Senior Security Operations Engineer"), " ", el("em", "", "(Jan 2021 – Dec 2022)")]),
+          makePara([el("strong", "", "Great Learning | Senior Security Operations Engineer"), " ", el("em", "", "(Jan 2021 – Dec 2022)")]),
           makeList([
             "Built detection pipelines that flagged anomalous logins.",
             "Created automated phishing simulators to sharpen team awareness.",
             "Deployed AWS WAF rules blocking SQLi, XSS, and common input attacks.",
             "Designed incident response workflows running in under 5 minutes.",
           ]),
-          makePara([el("strong", "", "eSec Forte Technologies — InfoSec Consultant"), " ", el("em", "", "(Jan 2019 – Dec 2020)")]),
+          makePara([el("strong", "", "eSec Forte Technologies | InfoSec Consultant"), " ", el("em", "", "(Jan 2019 – Dec 2020)")]),
           makeList([
             "Conducted grey-box web testing and uncovered critical business-logic bugs.",
             "Triaged and guided remediation for OWASP Top 10 findings.",
@@ -306,8 +306,8 @@
       case "certifications":
         nodes = [
           makeList([
-            [el("strong", "", "AWS Certified Security – Specialty"), " (Issued Sep 2023 — verify renewal on Credly)"],
-            [el("strong", "", "AWS Certified Cloud Practitioner"), " (Jan 2022 – Jan 2025 — verify current status)"],
+            [el("strong", "", "AWS Certified Security – Specialty"), " (Issued Sep 2023; verify renewal on Credly)"],
+            [el("strong", "", "AWS Certified Cloud Practitioner"), " (Jan 2022 – Jan 2025; verify current status)"],
             [el("strong", "", "OSCP"), " (on the radar)"],
           ]),
           makePara(["Verify live badges on ", makeLink("https://www.credly.com/users/adiintify/badges", "Credly"), "."], "msg-note"),
@@ -328,9 +328,9 @@
       case "education":
         nodes = [
           makeList([
-            "B.Tech. in Computer Science & Engineering — NITRA Technical Campus, AKTU",
-            "SANS SEC560 — Network Penetration Testing & Ethical Hacking",
-            "Coursera — Cryptography I & II (Stanford University)",
+            "B.Tech. in Computer Science & Engineering, NITRA Technical Campus, AKTU",
+            "SANS SEC560: Network Penetration Testing & Ethical Hacking",
+            "Coursera: Cryptography I & II (Stanford University)",
           ]),
         ];
         break;
@@ -339,9 +339,9 @@
         nodes = [
           makeList([
             [el("strong", "", "AWS Community Builder"), " (Mar 2023 – Present)"],
-            [el("strong", "", "DEF CON Delhi Group DC9111"), " — Core Team, Video Editor (Jun 2020 – Present)"],
-            [el("strong", "", "NULLCON & BSides Delhi"), " — Volunteer"],
-            [el("strong", "", "Rotaract Club of Capital City New Delhi"), " — Treasurer (Jul 2018 – Jul 2019)"],
+            [el("strong", "", "DEF CON Delhi Group DC9111"), ", Core Team, Video Editor (Jun 2020 – Present)"],
+            [el("strong", "", "NULLCON & BSides Delhi"), ", Volunteer"],
+            [el("strong", "", "Rotaract Club of Capital City New Delhi"), ", Treasurer (Jul 2018 – Jul 2019)"],
           ]),
         ];
         break;

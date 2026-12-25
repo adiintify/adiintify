@@ -227,7 +227,7 @@
       pool = uniqueChars(selectedSets.join(""));
 
       if (pool.length === 0) {
-        notices.push("Select at least one character set — defaulting to lowercase.");
+        notices.push("Select at least one character set; defaulting to lowercase.");
         includeLowercase.checked = true;
         pool = filterChars(LOWER) || LOWER;
         selectedSets = [pool];
@@ -421,7 +421,7 @@
       setNotice("Copied to clipboard.");
     } catch {
       copyBtn.textContent = "Failed";
-      setNotice("Clipboard blocked — select and copy manually.");
+      setNotice("Clipboard blocked. Select and copy manually.");
     }
     window.setTimeout(() => {
       copyBtn.textContent = prev;
