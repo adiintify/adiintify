@@ -608,14 +608,6 @@ export default {
       }
 
       const clientIp = request.headers.get("cf-connecting-ip") || "unknown";
-      const rl = await checkRateLimit(env, "contact", clientIp, CONTACT_RATE_LIMIT, CONTACT_RATE_WINDOW_MS);
-      if (!rl.allowed) {
-        return jsonResponse(
-          { error: "Too many messages sent. Please wait before trying again." },
-          429,
-          { "Retry-After": String(rl.retryAfter || 60) }
-        );
-      }
 
       let rawBytes;
       try {
@@ -682,6 +674,15 @@ export default {
       const turnstileOk = await verifyTurnstile(turnstileToken, clientIp, secretKey);
       if (!turnstileOk) {
         return jsonResponse({ error: "Verification check failed. Please complete Turnstile and retry." }, 403);
+      }
+
+      const rl = await checkRateLimit(env, "contact-v2", clientIp, CONTACT_RATE_LIMIT, CONTACT_RATE_WINDOW_MS);
+      if (!rl.allowed) {
+        return jsonResponse(
+          { error: "Too many messages sent. Please wait before trying again." },
+          429,
+          { "Retry-After": String(rl.retryAfter || 60) }
+        );
       }
 
       const delivery = await sendContactEmail(env, { name, company, email, reason, message });

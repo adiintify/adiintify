@@ -1179,8 +1179,8 @@ test("contact API: honest 503 when unconfigured, rejects cross-origin/invalid, s
     // Non-ASCII subject is RFC-2047 UTF-8 encoded without CR/LF injection
     assert.match(sent[0].raw, /Subject: =\?UTF-8\?B\?/);
 
-    // Rate limit: 3 more succeed (total 5 from 203.0.113.20: 1 bad turnstile + 4 valid), 6th returns 429
-    for (let i = 0; i < 3; i++) {
+    // Rate limit: 4 more valid sends succeed (total 5 from 203.0.113.20; bad Turnstile no longer consumes quota), 6th returns 429
+    for (let i = 0; i < 4; i++) {
       const ok = await worker.fetch(
         makeCfRequest("https://adiintify.com/api/contact", {
           method: "POST",
