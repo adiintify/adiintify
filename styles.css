@@ -433,22 +433,6 @@ body.menu-open .outer-nav {
   color: var(--accent);
 }
 
-.outer-nav-tools {
-  margin-top: 1.75rem;
-  padding-top: 1.15rem;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.84rem;
-  color: var(--accent);
-}
-
-.outer-nav-tools a:hover {
-  color: var(--accent-bright);
-}
-
 /* =========================================================
    Fixed Left Section Rail (desktop >= 1220px)
    ========================================================= */
