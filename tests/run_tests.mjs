@@ -280,6 +280,16 @@ test("index.html: JSON-LD valid and nav sections match data-spy ids", () => {
   for (const id of navTargets) {
     assert.ok(spyIds.has(id), `Nav links to missing data-spy section #${id}`);
   }
+
+  // Every hash link href="#..." must match a real id="..." on the page
+  const hashTargets = [...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+  for (const id of hashTargets) {
+    assert.match(html, new RegExp(`id="${id}"`), `Broken anchor link #${id}`);
+  }
+
+  // Guard against content-visibility breaking smooth anchor-scroll offsets
+  const styles = readRepoFile("styles.css");
+  assert.doesNotMatch(styles, /content-visibility\s*:\s*auto/, "content-visibility: auto breaks anchor scroll offsets");
 });
 
 test("no stale /bot/ references remain in HTML pages or README", () => {

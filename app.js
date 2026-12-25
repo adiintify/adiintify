@@ -256,6 +256,42 @@
     outerNav.setAttribute("aria-hidden", String(!open));
   }
 
+  function getDocumentTop(el) {
+    let top = 0;
+    let node = el;
+    while (node) {
+      top += node.offsetTop || 0;
+      node = node.offsetParent;
+    }
+    return top;
+  }
+
+  function scrollToSection(id, fromMenu = false) {
+    const target = document.getElementById(id);
+    if (!target) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const performScroll = () => {
+      const headerOffset = 72;
+      const top = id === "home" ? 0 : Math.max(0, getDocumentTop(target) - headerOffset);
+      window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
+      try {
+        window.history.replaceState(null, "", `#${id}`);
+      } catch {
+        // ignore history restrictions
+      }
+      setActiveSection(id);
+    };
+
+    if (fromMenu) {
+      setMenuOpen(false);
+      // Let overflow/height unlock first; getDocumentTop ignores the 3D transform animation
+      window.requestAnimationFrame(performScroll);
+    } else {
+      performScroll();
+    }
+  }
+
   if (menuToggle && stage && outerNav) {
     menuToggle.addEventListener("click", () => {
       const open = !stage.classList.contains("is-menu-open");
@@ -266,10 +302,6 @@
       shellBackdrop.addEventListener("click", () => setMenuOpen(false));
     }
 
-    outerNav.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => setMenuOpen(false));
-    });
-
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && stage.classList.contains("is-menu-open")) {
         setMenuOpen(false);
@@ -277,6 +309,20 @@
       }
     });
   }
+
+  // Deterministic anchor navigation across menu, side rail, header, and hero CTAs
+  document.querySelectorAll('a[href^="#"]').forEach((link) => {
+    const href = link.getAttribute("href");
+    if (!href || href === "#" || href === "#main") return;
+    const id = href.slice(1);
+    if (!document.getElementById(id)) return;
+
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const fromMenu = Boolean(outerNav && outerNav.contains(link));
+      scrollToSection(id, fromMenu);
+    });
+  });
 
   // Section Scroll Spy for Side Rail + Outer Nav
   const spySections = Array.from(document.querySelectorAll("[data-spy]"));

@@ -934,8 +934,11 @@ body.menu-open .outer-nav {
 .section {
   padding: 4.5rem 0;
   border-top: 2px solid rgba(20, 24, 36, 0.22);
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 600px;
+  scroll-margin-top: 76px;
+}
+
+.hero {
+  scroll-margin-top: 76px;
 }
 
 .section-head {
