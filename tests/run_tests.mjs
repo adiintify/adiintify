@@ -1336,6 +1336,13 @@ test("certwatch: data.json schema, categories and collector allowlist", () => {
   assert.match(script, /cloudflare-dns\.com\/dns-query/, "search must query DNS-over-HTTPS");
   assert.match(script, /api\.certspotter\.com/, "search must query Certificate Transparency");
   assert.match(script, /searchParams\.set\("q"/, "search must be shareable via ?q=");
+  assert.match(script, /AbortController/, "search requests must time out instead of hanging");
+  assert.match(script, /graveyard candidates need manual verification/, "verdict must incorporate graveyard candidates");
+  assert.match(script, /Live TLS \(CertWatch daily check\)/, "tracked hosts must show live TLS cert date");
+  assert.match(script, /"Resolves"/, "DNS label must say Resolves, not unknown");
+  assert.match(script, /"None"\)/, "restricted takeover window must read None");
+  assert.match(page, /Status legend/, "leaderboard must explain status thresholds");
+  assert.match(page, /script\.mjs\?v=3/, "script version must be bumped for immutable cache");
 });
 
 test("password_generator: .hidden overrides .options-panel display:flex", () => {

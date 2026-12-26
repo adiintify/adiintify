@@ -226,9 +226,15 @@
   }
 
   async function fetchJson(url, options) {
-    const response = await fetch(url, options || {});
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    return response.json();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(url, Object.assign({}, options || {}, { signal: controller.signal }));
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   function doh(name, type) {
@@ -250,10 +256,10 @@
     return node;
   }
 
-  function timelineRow(label, dateIso, note) {
+  function timelineRow(label, dateIso, note, emptyText) {
     const row = el("div", "window-row");
     row.appendChild(el("strong", "window-label", label));
-    row.appendChild(el("span", "window-date", dateIso ? formatDate(dateIso) + " (" + daysText(daysUntil(dateIso)) + ")" : "unknown"));
+    row.appendChild(el("span", "window-date", dateIso ? formatDate(dateIso) + " (" + daysText(daysUntil(dateIso)) + ")" : (emptyText || "Not available")));
     row.appendChild(el("span", "window-note", note || ""));
     return row;
   }
@@ -262,6 +268,57 @@
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return null;
     return new Date(date.getTime() + days * DAY_MS).toISOString();
+  }
+
+  function verdictFor(ctx, graveyard) {
+    const graveNote = graveyard && graveyard.count > 0
+      ? " However, " + graveyard.count + " graveyard candidate" + (graveyard.count === 1 ? "" : "s") +
+        " need manual verification" +
+        (graveyard.saasCount > 0
+          ? ", including " + graveyard.saasCount + " dangling toward third-party services."
+          : ".")
+      : "";
+    if (ctx.restricted) {
+      return {
+        text: "Verdict: Restricted namespace. This name can never be registered by the public, even if it expires." + graveNote,
+        className: graveyard && graveyard.saasCount > 0 ? "notice notice-bad" : "notice notice-ok",
+      };
+    }
+    if (ctx.domainDays !== null && ctx.domainDays < 0 && ctx.dropDays !== null && ctx.dropDays <= 0) {
+      return { text: "Verdict: Claimable risk now. Registration has lapsed past the estimated drop date. Verify manually." + graveNote, className: "notice notice-bad" };
+    }
+    if (ctx.domainDays !== null && ctx.domainDays <= 90) {
+      return {
+        text: "Verdict: Watch. Domain expires in " + ctx.domainDays + " days. Estimated takeover window opens " +
+          formatDate(ctx.dropEstimate) + " if nobody renews." + graveNote,
+        className: "notice notice-bad",
+      };
+    }
+    if (ctx.danglingTarget && ctx.addresses.length === 0) {
+      return {
+        text: "Verdict: Watch. This host points at a third-party service (" + ctx.danglingTarget +
+          ") with no address behind it. Possible dangling DNS, verify manually." + graveNote,
+        className: "notice notice-bad",
+      };
+    }
+    if (!ctx.domainExpiry && !ctx.certExpiry && !ctx.liveCertExpiry) {
+      return { text: "Verdict: Public records returned little for this name. It may not exist, or a data source is rate limited. Try again shortly." + graveNote, className: "notice" };
+    }
+    if (graveyard && graveyard.saasCount > 0) {
+      return {
+        text: "Verdict: Watch. The main domain looks safe for now, but " + graveyard.saasCount +
+          " subdomain candidate(s) dangle toward third-party services and need manual verification.",
+        className: "notice notice-bad",
+      };
+    }
+    if (graveyard && graveyard.count > 0) {
+      return {
+        text: "Verdict: Safe for now for the main domain, but " + graveyard.count +
+          " graveyard candidates need manual verification.",
+        className: "notice",
+      };
+    }
+    return { text: "Verdict: Safe for now. No near-term expiry or dangling DNS signal in public records.", className: "notice notice-ok" };
   }
 
   async function runWindowSearch(raw) {
@@ -278,18 +335,27 @@
     const url = new URL(window.location.href);
     url.searchParams.set("q", host);
     window.history.replaceState(null, "", url.toString());
-    windowStatus.textContent = "Checking public records for " + host + " ...";
     windowStatus.className = "notice";
+    const done = { rdap: false, certs: false, dns: false };
+    const progress = () => {
+      const parts = [];
+      parts.push((done.rdap ? "done" : "waiting") + ": registration (RDAP)");
+      parts.push((done.certs ? "done" : "waiting") + ": certificates (CT logs)");
+      parts.push((done.dns ? "done" : "waiting") + ": DNS");
+      windowStatus.textContent = "Checking public records for " + host + " - " + parts.join(" · ") + " ...";
+    };
+    progress();
+    const track = (promise, key) => promise.then((value) => { done[key] = true; progress(); return value; });
+    const rdapPromise = track(fetchJson("https://rdap.org/domain/" + encodeURIComponent(domain)).catch(() => null), "rdap");
+    const certsPromise = track(fetchJson(
+      "https://api.certspotter.com/v1/issuances?domain=" + encodeURIComponent(domain) +
+      "&include_subdomains=true&expand=dns_names"
+    ).catch(() => null), "certs");
+    const dnsPromise = track(Promise.all([doh(host, "CNAME"), doh(host, "A")]), "dns");
 
-    const [rdap, certs, cnameDns, aDns] = await Promise.all([
-      fetchJson("https://rdap.org/domain/" + encodeURIComponent(domain)).catch(() => null),
-      fetchJson(
-        "https://api.certspotter.com/v1/issuances?domain=" + encodeURIComponent(domain) +
-        "&include_subdomains=true&expand=dns_names"
-      ).catch(() => null),
-      doh(host, "CNAME"),
-      doh(host, "A"),
-    ]);
+    // Render the timeline as soon as registration + DNS answer; certificate
+    // and graveyard fill in after, so slow CT logs never block the verdict.
+    const [rdap, [cnameDns, aDns]] = await Promise.all([rdapPromise, dnsPromise]);
 
     let domainExpiry = null;
     let registrar = null;
@@ -304,6 +370,52 @@
       if (fn) registrar = String(fn[3]);
     }
 
+    const cnames = answers(cnameDns, 5);
+    const addresses = answers(aDns, 1);
+    const danglingTarget = cnames.find((target) =>
+      SAAS_FINGERPRINTS.some((fp) => target === fp || target.endsWith("." + fp))
+    );
+    const dnsLabel = addresses.length > 0 ? "Resolves" : (danglingTarget ? "Dangling" : "Does not resolve");
+
+    // Live TLS date from the daily leaderboard, when this host is tracked.
+    await Promise.race([sitesReady, new Promise((resolve) => setTimeout(resolve, 3000))]);
+    const tracked = sites.find((site) => site.host === host);
+    const liveCertExpiry = tracked ? tracked.expires_at : null;
+
+    const dropEstimate = !restricted && domainExpiry ? addDays(domainExpiry, 75) : null;
+    const ctx = {
+      restricted, domainExpiry, certExpiry: null, liveCertExpiry, danglingTarget, addresses,
+      dropEstimate, domainDays: daysUntil(domainExpiry), dropDays: daysUntil(dropEstimate),
+    };
+
+    const box = el("div", "window-box");
+    box.appendChild(el("h3", "window-title", host + "  ·  registrable domain " + domain +
+      (restricted ? "  ·  Restricted namespace" : "  ·  Public namespace")));
+    const certSlot = el("div", "");
+    certSlot.appendChild(timelineRow("Certificate expires", liveCertExpiry,
+      liveCertExpiry ? "Live TLS (CertWatch daily check)" : "Checking certificate transparency logs...",
+      liveCertExpiry ? null : "Checking..."));
+    box.appendChild(certSlot);
+    box.appendChild(timelineRow("Domain registration expires", domainExpiry,
+      registrar ? "Registrar: " + registrar : "From RDAP registry record"));
+    if (!restricted && domainExpiry) {
+      box.appendChild(timelineRow("Grace period ends (estimate)", addDays(domainExpiry, 30), "Owner can usually still renew at normal price"));
+      box.appendChild(timelineRow("Redemption ends (estimate)", addDays(domainExpiry, 60), "Owner can usually still recover at a premium"));
+      box.appendChild(timelineRow("Estimated drop / claimable", dropEstimate, "After pending delete, anyone could register it. Registrar dependent estimate"));
+    }
+    if (restricted) {
+      box.appendChild(timelineRow("Takeover window", null, "Only eligible institutions can hold names in this namespace", "None"));
+    }
+    box.appendChild(timelineRow("DNS today", null,
+      (cnames.length ? "CNAME to " + cnames.join(", ") : "No CNAME") +
+      (addresses.length ? " · resolves to " + addresses.slice(0, 3).join(", ") : " · no A record"),
+      dnsLabel));
+    windowResult.appendChild(box);
+    let verdict = verdictFor(ctx, null);
+    windowStatus.textContent = verdict.text + " Graveyard check running...";
+    windowStatus.className = verdict.className;
+
+    const certs = await certsPromise;
     let certExpiry = null;
     const subdomains = new Set();
     if (Array.isArray(certs)) {
@@ -317,82 +429,48 @@
         });
       });
     }
-
-    const cnames = answers(cnameDns, 5);
-    const addresses = answers(aDns, 1);
-    const danglingTarget = cnames.find((target) =>
-      SAAS_FINGERPRINTS.some((fp) => target === fp || target.endsWith("." + fp))
-    );
-
-    const dropEstimate = !restricted && domainExpiry ? addDays(domainExpiry, 75) : null;
-    const domainDays = daysUntil(domainExpiry);
-    const dropDays = daysUntil(dropEstimate);
-    let verdict;
-    let verdictClass;
-    if (restricted) {
-      verdict = "Restricted namespace: this name can never be registered by the public, even if it expires.";
-      verdictClass = "notice notice-ok";
-    } else if (domainDays !== null && domainDays < 0 && dropDays !== null && dropDays <= 0) {
-      verdict = "Claimable risk now: registration has lapsed past the estimated drop date. Verify manually.";
-      verdictClass = "notice notice-bad";
-    } else if (domainDays !== null && domainDays <= 90) {
-      verdict = "Watch: domain expires in " + domainDays + " days. Estimated takeover window opens " +
-        formatDate(dropEstimate) + " if nobody renews.";
-      verdictClass = "notice notice-bad";
-    } else if (danglingTarget && addresses.length === 0) {
-      verdict = "Watch: this host points at a third-party service (" + danglingTarget +
-        ") with no address behind it. Possible dangling DNS, verify manually.";
-      verdictClass = "notice notice-bad";
-    } else if (!domainExpiry && !certExpiry) {
-      verdict = "Public records returned little for this name. It may not exist, or a data source is rate limited. Try again shortly.";
-      verdictClass = "notice";
+    ctx.certExpiry = certExpiry;
+    certSlot.textContent = "";
+    if (liveCertExpiry) {
+      certSlot.appendChild(timelineRow("Certificate expires", liveCertExpiry, "Live TLS (CertWatch daily check)"));
+      if (certExpiry && formatDate(certExpiry) !== formatDate(liveCertExpiry)) {
+        certSlot.appendChild(timelineRow("Certificate in CT logs", certExpiry,
+          "Latest certificate in public transparency logs covering this host (may be issued but not yet served)"));
+      }
     } else {
-      verdict = "Safe for now: no near-term expiry or dangling DNS signal in public records.";
-      verdictClass = "notice notice-ok";
+      certSlot.appendChild(timelineRow("Certificate expires", certExpiry,
+        certExpiry ? "Latest certificate in public transparency logs (CT) covering this host" : "No certificate found in transparency logs for this host"));
     }
 
-    windowStatus.textContent = verdict;
-    windowStatus.className = verdictClass;
-
-    const box = el("div", "window-box");
-    box.appendChild(el("h3", "window-title", host + "  ·  registrable domain " + domain +
-      (restricted ? "  ·  Restricted namespace" : "  ·  Public namespace")));
-    box.appendChild(timelineRow("Certificate expires", certExpiry,
-      certExpiry ? "Latest certificate in public transparency logs covering this host" : "No certificate found in transparency logs for this host"));
-    box.appendChild(timelineRow("Domain registration expires", domainExpiry,
-      registrar ? "Registrar: " + registrar : "From RDAP registry record"));
-    if (!restricted && domainExpiry) {
-      box.appendChild(timelineRow("Grace period ends (estimate)", addDays(domainExpiry, 30), "Owner can usually still renew at normal price"));
-      box.appendChild(timelineRow("Redemption ends (estimate)", addDays(domainExpiry, 60), "Owner can usually still recover at a premium"));
-      box.appendChild(timelineRow("Estimated drop / claimable", dropEstimate, "After pending delete, anyone could register it. Registrar dependent estimate"));
-    }
-    if (restricted) {
-      box.appendChild(timelineRow("Takeover window", null, "None. Only eligible institutions can hold names in this namespace"));
-    }
-    box.appendChild(timelineRow("DNS today",
-      null,
-      (cnames.length ? "CNAME to " + cnames.join(", ") : "No CNAME") +
-      (addresses.length ? " · resolves to " + addresses.slice(0, 3).join(", ") : " · no A record")));
-    windowResult.appendChild(box);
-
-    await renderGraveyard(domain, subdomains);
+    const graveyard = await renderGraveyard(domain, subdomains);
+    verdict = verdictFor(ctx, graveyard);
+    windowStatus.textContent = verdict.text;
+    windowStatus.className = verdict.className;
   }
 
   async function renderGraveyard(domain, subdomains) {
-    const names = Array.from(subdomains).filter((name) => name !== domain).slice(0, 40);
+    const seen = new Set();
+    const names = [];
+    Array.from(subdomains).sort().forEach((name) => {
+      if (name === domain) return;
+      const key = name.replace(/^www\./, "");
+      if (seen.has(key)) return;
+      seen.add(key);
+      names.push(key === name ? name : key);
+    });
+    const checked = names.slice(0, 40);
     const heading = el("h3", "window-title", "Forgotten Subdomain Graveyard: " + domain);
     graveyardResult.appendChild(heading);
-    if (names.length === 0) {
+    if (checked.length === 0) {
       graveyardResult.appendChild(el("p", "cert-note",
         "No subdomains found in certificate transparency logs, or the log source is rate limited. Try again shortly."));
-      return;
+      return { count: 0, saasCount: 0, checked: 0 };
     }
-    graveyardResult.appendChild(el("p", "cert-note",
-      "Checked " + names.length + " names from certificate logs against live DNS. " +
-      "Candidates below dangle toward third-party services or resolve nowhere. " +
-      "They are signals to verify manually, not confirmed takeovers."));
+    const note = el("p", "cert-note",
+      "Checking " + checked.length + " names from certificate logs against live DNS...");
+    graveyardResult.appendChild(note);
     const candidates = [];
-    const queue = names.slice();
+    const queue = checked.slice();
     async function worker() {
       while (queue.length) {
         const name = queue.shift();
@@ -402,25 +480,39 @@
         const saas = cnames.find((target) =>
           SAAS_FINGERPRINTS.some((fp) => target === fp || target.endsWith("." + fp)));
         if (saas && addresses.length === 0) {
-          candidates.push({ name, reason: "CNAME to " + saas + " with no address behind it" });
-        } else if (cnames.length === 0 && addresses.length === 0) {
-          candidates.push({ name, reason: "Had a certificate once, resolves nowhere today" });
+          candidates.push({ name, saas: true, reason: "CNAME to " + saas + " with no address behind it" });
+        } else if (addresses.length === 0) {
+          candidates.push({
+            name, saas: false,
+            reason: cnames.length
+              ? "CNAME to " + cnames.join(", ") + " but resolves nowhere today"
+              : "Had a certificate once, resolves nowhere today",
+          });
         }
       }
     }
-    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+    await Promise.all(Array.from({ length: 10 }, () => worker()));
+    const saasCount = candidates.filter((c) => c.saas).length;
+    note.textContent =
+      "Checked " + checked.length + " names from certificate logs against live DNS. Found " +
+      candidates.length + " candidate" + (candidates.length === 1 ? "" : "s") +
+      (saasCount ? " (" + saasCount + " dangling toward third-party services)" : "") +
+      ". They are signals to verify manually, not confirmed takeovers.";
     if (candidates.length === 0) {
       graveyardResult.appendChild(el("p", "cert-note", "No graveyard candidates among the names checked. Clean DNS hygiene."));
-      return;
+      return { count: 0, saasCount: 0, checked: checked.length };
     }
     const list = el("ul", "graveyard-list");
-    candidates.sort((a, b) => a.name.localeCompare(b.name)).forEach((candidate) => {
-      const item = el("li", "graveyard-item");
-      item.appendChild(el("strong", "", candidate.name));
-      item.appendChild(el("span", "", " - " + candidate.reason + ". Candidate, verify manually."));
-      list.appendChild(item);
-    });
+    candidates
+      .sort((a, b) => (b.saas - a.saas) || a.name.localeCompare(b.name))
+      .forEach((candidate) => {
+        const item = el("li", "graveyard-item");
+        item.appendChild(el("strong", "", candidate.name));
+        item.appendChild(el("span", "", " - " + candidate.reason + ". Candidate, verify manually."));
+        list.appendChild(item);
+      });
     graveyardResult.appendChild(list);
+    return { count: candidates.length, saasCount, checked: checked.length };
   }
 
   filterButtons.forEach((button) => {
@@ -443,7 +535,7 @@
     runWindowSearch(initialQuery);
   }
 
-  fetch("data.json", { headers: { Accept: "application/json" } })
+  const sitesReady = fetch("data.json", { headers: { Accept: "application/json" } })
     .then((response) => {
       if (!response.ok) throw new Error("HTTP " + response.status);
       return response.json();

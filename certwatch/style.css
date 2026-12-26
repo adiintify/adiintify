@@ -206,3 +206,7 @@
     gap: 0.15rem;
   }
 }
+
+.cert-legend {
+  line-height: 1.9;
+}
