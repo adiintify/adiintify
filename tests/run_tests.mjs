@@ -1338,11 +1338,11 @@ test("certwatch: data.json schema, categories and collector allowlist", () => {
   assert.match(script, /searchParams\.set\("q"/, "search must be shareable via ?q=");
   assert.match(script, /AbortController/, "search requests must time out instead of hanging");
   assert.match(script, /graveyard candidate.*manual verification/, "verdict must incorporate graveyard candidates");
-  assert.match(script, /Live TLS \(CertWatch daily check\)/, "tracked hosts must show live TLS cert date");
+  assert.match(script, /Daily TLS check \(" \+ tracked\.host/, "tracked cert label must name the checked host");
   assert.match(script, /"Resolves"/, "DNS label must say Resolves, not unknown");
   assert.match(script, /"None"\)/, "restricted takeover window must read None");
   assert.match(page, /Status legend/, "leaderboard must explain status thresholds");
-  assert.match(page, /script\.mjs\?v=4/, "script version must be bumped for immutable cache");
+  assert.match(page, /script\.mjs\?v=5/, "script version must be bumped for immutable cache");
   assert.match(script, /Could not verify domain expiry/, "unknown RDAP must never render as safe");
   assert.match(script, /CertWatch daily check \(live RDAP unavailable/, "tracked domain fallback must be labelled");
   assert.match(script, /hostVariants/, "apex and www must match tracked live TLS readings");
@@ -1351,6 +1351,15 @@ test("certwatch: data.json schema, categories and collector allowlist", () => {
   assert.match(page, /id="statDomainClosest"/, "soonest domain expiry must be surfaced");
   assert.match(page, /id="certCount"/, "filtered row count must be shown");
   assert.match(script, /most recently certificated first/, "graveyard sampling must be explained");
+  assert.match(script, /verdict pending until certificate and graveyard checks complete/, "verdict must be held until checks complete");
+  assert.match(script, /Reserved namespace/, "reserved names must be labelled and never shown as claimable");
+  assert.match(script, /renewal window \(" \+ certDays/, "verdict must reflect cert renewal window");
+  assert.match(script, /Latest certificate /, "graveyard cert wording must handle future expiry");
+  assert.match(script, /domain expiry unavailable: RDAP did not answer/, "missing domain expiry must be explained inline");
+  assert.ok(data.sites.filter((s) => ["yesbank.in", "indianbank.in", "mygov.in"].includes(s.domain))
+    .every((s) => s.namespace === "public"), "plain .in bank/gov lookalikes are public namespace");
+  assert.ok(data.sites.filter((s) => s.status === "stale").every((s) => s.stale_since || s.last_ok_at),
+    "stale rows must always carry a stale-since date");
   const collectorSites = collector.match(/\("[^"]+", "[^"]+", "(?:Global|India|Banking|Government)"\)/g) || [];
   assert.equal(collectorSites.length, data.sites.length, "collector allowlist and data.json must track the same count");
 });

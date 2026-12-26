@@ -173,8 +173,10 @@ MULTI_LABEL_SUFFIXES = {
     "co.uk", "org.uk", "com.au", "net.au", "co.nz", "com.sg", "co.jp",
 }
 # Namespaces the public cannot register into, even after expiry.
-RESTRICTED_SUFFIXES = ("bank.in", "gov.in", "nic.in", "ac.in", "mil.in", "edu.in")
-USER_AGENT = "adiintify-certwatch/2.2 (+https://adiintify.com/certwatch/)"
+# Plain .in is public: yesbank.in / indianbank.in / mygov.in must not match
+# the .bank.in / .gov.in restricted suffixes (dot boundary required below).
+RESTRICTED_SUFFIXES = ("bank.in", "gov.in", "nic.in", "ac.in", "mil.in", "edu.in", "res.in")
+USER_AGENT = "adiintify-certwatch/2.3 (+https://adiintify.com/certwatch/)"
 # Typical public-domain lifecycle after expiry: about 30 days grace,
 # 30 days redemption, 5 days pending delete. Registrar and registry
 # dependent, so the drop date is always labelled an estimate.
@@ -191,7 +193,9 @@ def registrable_domain(host):
 
 
 def namespace_for(domain):
-    if domain.endswith(RESTRICTED_SUFFIXES) or domain.endswith(".sbi"):
+    if any(domain == suffix or domain.endswith("." + suffix) for suffix in RESTRICTED_SUFFIXES):
+        return "restricted"
+    if domain.endswith(".sbi"):
         return "restricted"
     return "public"
 
@@ -334,13 +338,13 @@ def check_site(site):
 def load_previous():
     try:
         data = json.loads(OUTPUT.read_text(encoding="utf-8"))
-        return {entry["host"]: entry for entry in data.get("sites", [])}
+        return {entry["host"]: entry for entry in data.get("sites", [])}, data.get("generated_at")
     except Exception:
-        return {}
+        return {}, None
 
 
 def main():
-    previous = load_previous()
+    previous, previous_generated_at = load_previous()
     with concurrent.futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         results = list(pool.map(check_site, SITES))
 
@@ -358,7 +362,10 @@ def main():
                     issuer=old.get("issuer"),
                     tls_version=old.get("tls_version"),
                     last_ok_at=old.get("last_ok_at"),
-                    stale_since=old.get("stale_since") or old.get("last_ok_at"),
+                    # Always carry a stale-since date, even for rows that
+                    # predate these fields: fall back to the previous
+                    # board generation time.
+                    stale_since=old.get("stale_since") or old.get("last_ok_at") or previous_generated_at,
                 )
 
     # Domain registration expiry, one RDAP lookup per registrable domain.
