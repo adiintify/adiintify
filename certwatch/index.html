@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CertWatch: SSL Certificate Expiry Leaderboard | adiintify</title>
+  <meta name="description" content="Live leaderboard of well-known websites ranked by days left before their SSL/TLS certificate expires. Global giants, Indian banks, government and commerce sites, checked daily." />
+  <meta name="theme-color" content="#5c94fc" />
+  <link rel="canonical" href="https://adiintify.com/certwatch/" />
+  <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+  <link rel="stylesheet" href="/fonts.css?v=2" />
+  <link rel="stylesheet" href="/tool.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=1" />
+  <script src="/tool-footer.js?v=2" defer></script>
+  <script type="module" src="script.mjs?v=1"></script>
+</head>
+
+<body>
+  <div class="wrap wrap-wide">
+    <header class="topbar">
+      <a class="back-link" href="/">&larr; adiintify.com</a>
+      <span class="badge">Checked daily</span>
+    </header>
+
+    <div class="page-head">
+      <h1>CertWatch</h1>
+      <p>Which famous website is closest to an expired-certificate outage? Well-known global, Indian, banking and government sites ranked by days left on the SSL/TLS certificate they serve.</p>
+    </div>
+
+    <section class="card">
+      <div class="grid-3 cert-stats">
+        <div class="stat-tile"><span>Sites tracked</span><strong id="statTotal">-</strong></div>
+        <div class="stat-tile"><span>Expiring within 30 days</span><strong id="statSoon">-</strong></div>
+        <div class="stat-tile"><span>Closest expiry</span><strong id="statClosest">-</strong></div>
+      </div>
+      <p class="notice" id="certUpdated">Loading certificate data...</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Expiry Leaderboard</h2>
+        <div class="btn-row" id="categoryRow" role="group" aria-label="Filter by category">
+          <button type="button" class="btn btn-sm cert-filter active" data-category="All">All</button>
+          <button type="button" class="btn btn-sm cert-filter" data-category="Global">Global</button>
+          <button type="button" class="btn btn-sm cert-filter" data-category="India">India</button>
+          <button type="button" class="btn btn-sm cert-filter" data-category="Banking">Banking</button>
+          <button type="button" class="btn btn-sm cert-filter" data-category="Government">Government</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="certSearch">Search sites</label>
+        <input type="text" id="certSearch" placeholder="e.g. HDFC, Google, IRCTC" spellcheck="false" autocomplete="off" />
+      </div>
+      <div class="cert-table" role="table" aria-label="SSL certificate expiry leaderboard">
+        <div class="cert-row cert-head" role="row">
+          <span role="columnheader">#</span>
+          <span role="columnheader">Site</span>
+          <span role="columnheader">Days left</span>
+          <span role="columnheader">Expires</span>
+          <span role="columnheader">Issuer</span>
+          <span role="columnheader">Status</span>
+        </div>
+        <div id="certRows"></div>
+      </div>
+      <p class="notice" id="certEmpty"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>How this works</h2>
+      </div>
+      <p class="cert-note">Once a day, a scheduled job opens a real TLS connection to each site on port 443 and reads the certificate it serves: expiry date, issuer and TLS version. The board is sorted by days left, soonest first. Green means more than 30 days, amber 8 to 30 days, red 7 days or less.</p>
+      <p class="cert-note">A low number is not automatically a problem. Large sites auto-renew short-lived certificates, often around 30 days before expiry, so their countdown resets. The interesting rows are the ones that keep falling into single digits, or banks and government sites still running long manual certificates. An expired certificate means every visitor gets a full-page browser warning, which is why expiry monitoring matters.</p>
+    </section>
+
+    <footer class="tool-footer" data-tool-footer></footer>
+  </div>
+</body>
+
+</html>

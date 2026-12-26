@@ -4,6 +4,7 @@
   const TOOLS = [
     { href: "/", label: "Home" },
     { href: "/webhook/", label: "Webhook Bin" },
+    { href: "/certwatch/", label: "CertWatch" },
     { href: "/inspect/", label: "HTTP Inspector" },
     { href: "/jwt/", label: "JWT Auditor" },
     { href: "/csp/", label: "CSP Builder" },

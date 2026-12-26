@@ -12,6 +12,7 @@ const HTML_FILES = [
   "index.html",
   "404.html",
   "webhook/index.html",
+  "certwatch/index.html",
   "inspect/index.html",
   "jwt/index.html",
   "csp/index.html",
@@ -25,6 +26,7 @@ const JS_FILES = [
   "tool-footer.js",
   "worker.js",
   "webhook/script.js",
+  "certwatch/script.mjs",
   "inspect/script.js",
   "jwt/script.js",
   "csp/script.js",
@@ -38,6 +40,7 @@ const CSS_FILES = [
   "tool.css",
   "fonts.css",
   "webhook/style.css",
+  "certwatch/style.css",
   "password_generator/style.css",
 ];
 
@@ -219,7 +222,7 @@ test("security headers: strict CSP, self-only fonts/styles, connect-src none on 
 
 test("assetsignore: hides internal files and tests", () => {
   const ignore = readRepoFile(".assetsignore").split(/\r?\n/).map((s) => s.trim());
-  for (const entry of [".git", ".github", "wrangler.jsonc", "worker.js", "README.md", "PP.png", "tests"]) {
+  for (const entry of [".git", ".github", "wrangler.jsonc", "worker.js", "README.md", "PP.png", "tests", "scripts"]) {
     assert.ok(ignore.includes(entry), `.assetsignore missing ${entry}`);
   }
 });
@@ -888,6 +891,7 @@ test("index.html: no blocking idGate, 4 Request resume links, contact form, all 
   const footer = footerMatch[1];
   for (const toolHref of [
     "/webhook/",
+    "/certwatch/",
     "/inspect/",
     "/jwt/",
     "/csp/",
@@ -911,9 +915,10 @@ test("index.html: no blocking idGate, 4 Request resume links, contact form, all 
   }
 });
 
-test("tool-footer.js: every tool page renders Home + exactly the other 6 tools", () => {
+test("tool-footer.js: every tool page renders Home + exactly the other 7 tools", () => {
   const toolPaths = [
     "/webhook/",
+    "/certwatch/",
     "/inspect/",
     "/jwt/",
     "/csp/",
@@ -937,7 +942,7 @@ test("tool-footer.js: every tool page renders Home + exactly the other 6 tools",
       },
     });
     vm.runInContext(src, ctx);
-    assert.equal(links.length, 7, `${p} footer should have Home + 6 other tools`);
+    assert.equal(links.length, 8, `${p} footer should have Home + 7 other tools`);
     assert.ok(links.includes("/"), `${p} footer missing Home`);
     assert.ok(!links.includes(p), `${p} footer should not link to itself`);
     for (const other of toolPaths) {
@@ -1211,6 +1216,33 @@ test("contact API: honest 503 when unconfigured, rejects cross-origin/invalid, s
   } finally {
     globalThis.fetch = origFetch;
   }
+});
+
+test("certwatch: data.json schema, categories and collector allowlist", () => {
+  const data = JSON.parse(readRepoFile("certwatch/data.json"));
+  assert.ok(data.generated_at, "certwatch data missing generated_at");
+  assert.ok(Array.isArray(data.sites) && data.sites.length >= 40, "certwatch should track at least 40 sites");
+  const categories = new Set(["Global", "India", "Banking", "Government"]);
+  const hosts = new Set();
+  for (const site of data.sites) {
+    assert.ok(site.name && site.host, "certwatch entry missing name/host");
+    assert.ok(categories.has(site.category), `bad certwatch category ${site.category}`);
+    assert.ok(!hosts.has(site.host), `duplicate certwatch host ${site.host}`);
+    hosts.add(site.host);
+    assert.ok(["ok", "stale", "error"].includes(site.status), `bad certwatch status ${site.status}`);
+    if (site.status !== "error") {
+      assert.ok(site.expires_at && site.issuer, `certwatch ${site.host} missing expiry/issuer`);
+      assert.equal(typeof site.days_left, "number");
+    }
+  }
+  const collector = readRepoFile("scripts/update_certwatch.py");
+  assert.match(collector, /SITES = \[/, "collector must use a fixed allowlist");
+  assert.doesNotMatch(collector, /sys\.argv|input\(/, "collector must not accept user-supplied hosts");
+  const workflow = readRepoFile(".github/workflows/certwatch.yml");
+  assert.match(workflow, /schedule:/, "certwatch workflow must run on a schedule");
+  assert.match(workflow, /contents: write/, "certwatch workflow needs contents write to commit data");
+  const headers = readRepoFile("_headers");
+  assert.match(headers, /\/certwatch\/\*[\s\S]*?connect-src 'self'/, "certwatch CSP must allow same-origin data fetch only");
 });
 
 test("password_generator: .hidden overrides .options-panel display:flex", () => {

@@ -5,6 +5,7 @@
 - 🌐 **Portfolio:** [adiintify.com](https://adiintify.com) (also reachable via [adityanama.com](https://adityanama.com))
 - 🛠️ **Live Security Tools:**
   - [Webhook Bin](https://adiintify.com/webhook/): isolated SQLite Durable Object request logger with WebSocket live stream
+  - [CertWatch](https://adiintify.com/certwatch/): SSL certificate expiry leaderboard for well-known sites, checked daily by GitHub Actions
   - [HTTP & TLS Inspector](https://adiintify.com/inspect/): stateless `httpbin`-lite on Cloudflare Workers
   - [JWT Decoder & Auditor](https://adiintify.com/jwt/): offline (`connect-src 'none'`) token checks
   - [Headers & CSP Builder](https://adiintify.com/csp/): response header grader & Cloudflare/Nginx generator
