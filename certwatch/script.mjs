@@ -9,6 +9,8 @@
   const statTotal = document.getElementById("statTotal");
   const statSoon = document.getElementById("statSoon");
   const statClosest = document.getElementById("statClosest");
+  const statDomainClosest = document.getElementById("statDomainClosest");
+  const certCount = document.getElementById("certCount");
   const filterButtons = document.querySelectorAll(".cert-filter");
   const csvButton = document.getElementById("csvDownload");
   const windowInput = document.getElementById("windowSearch");
@@ -122,7 +124,11 @@
       host.textContent =
         site.host + " · " + site.category +
         (site.issuer ? " · cert by " + site.issuer : "") +
-        (site.expires_at ? " · cert expires " + formatDate(site.expires_at) : "");
+        (site.expires_at ? " · cert expires " + formatDate(site.expires_at) : "") +
+        (site.status === "stale"
+          ? " · stale: last good reading" + (site.stale_since ? " from " + formatDate(site.stale_since) : "") +
+            ", latest daily check could not read the live certificate"
+          : "");
       siteCell.appendChild(name);
       siteCell.appendChild(host);
       row.appendChild(siteCell);
@@ -152,10 +158,17 @@
       const pill = document.createElement("span");
       pill.className = status.className;
       pill.textContent = site.status === "stale" ? status.label + " (stale)" : status.label;
+      if (site.status === "stale") {
+        pill.title = "Stale: showing the last good reading" +
+          (site.stale_since ? " from " + formatDate(site.stale_since) : "") +
+          " because the latest daily check could not read the live certificate";
+      }
       statusCell.appendChild(pill);
       row.appendChild(statusCell);
       rowsEl.appendChild(row);
     });
+    certCount.textContent = "Showing " + visible.length + " of " + sites.length + " sites" +
+      (activeCategory !== "All" ? " in " + activeCategory : "") + ".";
     emptyEl.textContent = visible.length === 0 ? "No sites match that filter." : "";
   }
 
@@ -163,8 +176,15 @@
     const ok = sites.filter((site) => liveDaysLeft(site) !== null);
     statTotal.textContent = String(sites.length);
     statSoon.textContent = String(ok.filter((site) => liveDaysLeft(site) <= 30).length);
-    const closest = ok.slice().sort((a, b) => liveDaysLeft(a) - liveDaysLeft(b))[0];
+    const closest = ok.slice().sort((a, b) =>
+      liveDaysLeft(a) - liveDaysLeft(b) || String(a.expires_at).localeCompare(String(b.expires_at)))[0];
     statClosest.textContent = closest ? closest.name + " (" + liveDaysLeft(closest) + "d)" : "-";
+    const domainOk = sites.filter((site) => liveDomainDays(site) !== null);
+    const closestDomain = domainOk.slice().sort((a, b) =>
+      liveDomainDays(a) - liveDomainDays(b) ||
+      String(a.domain_expires_at).localeCompare(String(b.domain_expires_at)))[0];
+    statDomainClosest.textContent = closestDomain
+      ? closestDomain.name + " (" + liveDomainDays(closestDomain) + "d)" : "-";
     const restricted = sites.filter((site) => site.namespace === "restricted").length;
     const domainSoon = sites.filter((site) => {
       const d = liveDomainDays(site);
@@ -173,7 +193,9 @@
     aggregateEl.textContent =
       restricted + " of " + sites.length + " tracked names sit in restricted namespaces " +
       "(.bank.in, .gov.in and similar) that the public can never register. " +
-      domainSoon + " domain registrations expire within 90 days.";
+      domainSoon + " domain registrations expire within 90 days. " +
+      "Restricted means the public can never register the name, even after expiry. " +
+      "Public means anyone could register it after it drops.";
   }
 
   function downloadCsv() {
@@ -273,7 +295,7 @@
   function verdictFor(ctx, graveyard) {
     const graveNote = graveyard && graveyard.count > 0
       ? " However, " + graveyard.count + " graveyard candidate" + (graveyard.count === 1 ? "" : "s") +
-        " need manual verification" +
+        (graveyard.count === 1 ? " needs" : " need") + " manual verification" +
         (graveyard.saasCount > 0
           ? ", including " + graveyard.saasCount + " dangling toward third-party services."
           : ".")
@@ -301,8 +323,12 @@
         className: "notice notice-bad",
       };
     }
-    if (!ctx.domainExpiry && !ctx.certExpiry && !ctx.liveCertExpiry) {
-      return { text: "Verdict: Public records returned little for this name. It may not exist, or a data source is rate limited. Try again shortly." + graveNote, className: "notice" };
+    if (!ctx.domainExpiry) {
+      return {
+        text: "Verdict: Could not verify domain expiry. The registration record (RDAP) did not answer, " +
+          "so this name cannot be called safe. Try again shortly." + graveNote,
+        className: "notice notice-warn",
+      };
     }
     if (graveyard && graveyard.saasCount > 0) {
       return {
@@ -314,7 +340,7 @@
     if (graveyard && graveyard.count > 0) {
       return {
         text: "Verdict: Safe for now for the main domain, but " + graveyard.count +
-          " graveyard candidates need manual verification.",
+          " graveyard candidate" + (graveyard.count === 1 ? " needs" : "s need") + " manual verification.",
         className: "notice",
       };
     }
@@ -349,7 +375,7 @@
     const rdapPromise = track(fetchJson("https://rdap.org/domain/" + encodeURIComponent(domain)).catch(() => null), "rdap");
     const certsPromise = track(fetchJson(
       "https://api.certspotter.com/v1/issuances?domain=" + encodeURIComponent(domain) +
-      "&include_subdomains=true&expand=dns_names"
+      "&include_subdomains=true&expand=dns_names&expand=issuer"
     ).catch(() => null), "certs");
     const dnsPromise = track(Promise.all([doh(host, "CNAME"), doh(host, "A")]), "dns");
 
@@ -378,9 +404,23 @@
     const dnsLabel = addresses.length > 0 ? "Resolves" : (danglingTarget ? "Dangling" : "Does not resolve");
 
     // Live TLS date from the daily leaderboard, when this host is tracked.
+    // Apex and www variants match each other, so searching hdfcbank.com
+    // still finds the tracked www.hdfcbank.com live reading.
     await Promise.race([sitesReady, new Promise((resolve) => setTimeout(resolve, 3000))]);
-    const tracked = sites.find((site) => site.host === host);
+    const hostVariants = [host, "www." + host, host.replace(/^www\./, "")];
+    const tracked = sites.find((site) => hostVariants.includes(site.host));
     const liveCertExpiry = tracked ? tracked.expires_at : null;
+    // P1 fallback: if live RDAP failed, use the tracked daily RDAP reading
+    // for this registrable domain instead of calling the name safe.
+    let domainSource = domainExpiry ? "From RDAP registry record" : null;
+    if (!domainExpiry) {
+      const trackedDomain = sites.find((site) => site.domain === domain && site.domain_expires_at);
+      if (trackedDomain) {
+        domainExpiry = trackedDomain.domain_expires_at;
+        registrar = registrar || trackedDomain.registrar;
+        domainSource = "CertWatch daily check (live RDAP unavailable right now)";
+      }
+    }
 
     const dropEstimate = !restricted && domainExpiry ? addDays(domainExpiry, 75) : null;
     const ctx = {
@@ -397,7 +437,8 @@
       liveCertExpiry ? null : "Checking..."));
     box.appendChild(certSlot);
     box.appendChild(timelineRow("Domain registration expires", domainExpiry,
-      registrar ? "Registrar: " + registrar : "From RDAP registry record"));
+      (registrar ? "Registrar: " + registrar + " · " : "") +
+      (domainSource || "Registration record did not answer")));
     if (!restricted && domainExpiry) {
       box.appendChild(timelineRow("Grace period ends (estimate)", addDays(domainExpiry, 30), "Owner can usually still renew at normal price"));
       box.appendChild(timelineRow("Redemption ends (estimate)", addDays(domainExpiry, 60), "Owner can usually still recover at a premium"));
@@ -417,12 +458,20 @@
 
     const certs = await certsPromise;
     let certExpiry = null;
-    const subdomains = new Set();
+    const subdomains = new Map();
     if (Array.isArray(certs)) {
       certs.forEach((cert) => {
         (cert.dns_names || []).forEach((name) => {
           const clean = String(name).toLowerCase().replace(/^\*\./, "");
-          if (clean === domain || clean.endsWith("." + domain)) subdomains.add(clean);
+          if (clean === domain || clean.endsWith("." + domain)) {
+            const prev = subdomains.get(clean);
+            if (!prev || cert.not_before > prev.notBefore) {
+              subdomains.set(clean, {
+                notBefore: cert.not_before, notAfter: cert.not_after,
+                issuer: (cert.issuer && (cert.issuer.friendly_name || cert.issuer.name)) || null,
+              });
+            }
+          }
           if (clean === host && (!certExpiry || cert.not_after > certExpiry)) {
             certExpiry = cert.not_after;
           }
@@ -449,16 +498,21 @@
   }
 
   async function renderGraveyard(domain, subdomains) {
-    const seen = new Set();
-    const names = [];
-    Array.from(subdomains).sort().forEach((name) => {
+    // Most recently certificated names first, www/bare duplicates merged,
+    // so the capped sample is the freshest slice of the graveyard.
+    const byKey = new Map();
+    subdomains.forEach((evidence, name) => {
       if (name === domain) return;
       const key = name.replace(/^www\./, "");
-      if (seen.has(key)) return;
-      seen.add(key);
-      names.push(key === name ? name : key);
+      const prev = byKey.get(key);
+      if (!prev || evidence.notBefore > prev.evidence.notBefore) {
+        byKey.set(key, { name: key, evidence });
+      }
     });
+    const names = Array.from(byKey.values())
+      .sort((a, b) => String(b.evidence.notBefore).localeCompare(String(a.evidence.notBefore)));
     const checked = names.slice(0, 40);
+    const totalNames = names.length;
     const heading = el("h3", "window-title", "Forgotten Subdomain Graveyard: " + domain);
     graveyardResult.appendChild(heading);
     if (checked.length === 0) {
@@ -467,26 +521,35 @@
       return { count: 0, saasCount: 0, checked: 0 };
     }
     const note = el("p", "cert-note",
-      "Checking " + checked.length + " names from certificate logs against live DNS...");
+      "Checking " + checked.length + " of " + totalNames + " name" + (totalNames === 1 ? "" : "s") +
+      " from certificate logs against live DNS, most recently certificated first...");
     graveyardResult.appendChild(note);
     const candidates = [];
     const queue = checked.slice();
     async function worker() {
       while (queue.length) {
-        const name = queue.shift();
+        const item = queue.shift();
+        const name = item.name;
+        const evidence = item.evidence;
+        const certNote = evidence && evidence.notAfter
+          ? " Last certificate expired " + formatDate(evidence.notAfter) +
+            (evidence.issuer ? " (" + evidence.issuer + ")" : "") + "."
+          : "";
         const [cnameDns, aDns] = await Promise.all([doh(name, "CNAME"), doh(name, "A")]);
+        const dnsStatus = aDns && aDns.Status === 3 ? "DNS: NXDOMAIN"
+          : aDns && aDns.Status === 0 ? "DNS: NOERROR, no address" : "DNS: no answer";
         const cnames = answers(cnameDns, 5);
         const addresses = answers(aDns, 1);
         const saas = cnames.find((target) =>
           SAAS_FINGERPRINTS.some((fp) => target === fp || target.endsWith("." + fp)));
         if (saas && addresses.length === 0) {
-          candidates.push({ name, saas: true, reason: "CNAME to " + saas + " with no address behind it" });
+          candidates.push({ name, saas: true, reason: "CNAME to " + saas + " with no address behind it. " + dnsStatus + "." + certNote });
         } else if (addresses.length === 0) {
           candidates.push({
             name, saas: false,
-            reason: cnames.length
+            reason: (cnames.length
               ? "CNAME to " + cnames.join(", ") + " but resolves nowhere today"
-              : "Had a certificate once, resolves nowhere today",
+              : "Had a certificate once, resolves nowhere today") + ". " + dnsStatus + "." + certNote,
           });
         }
       }
@@ -494,7 +557,8 @@
     await Promise.all(Array.from({ length: 10 }, () => worker()));
     const saasCount = candidates.filter((c) => c.saas).length;
     note.textContent =
-      "Checked " + checked.length + " names from certificate logs against live DNS. Found " +
+      "Checked " + checked.length + " of " + totalNames + " name" + (totalNames === 1 ? "" : "s") +
+      " from certificate logs against live DNS, most recently certificated first. Found " +
       candidates.length + " candidate" + (candidates.length === 1 ? "" : "s") +
       (saasCount ? " (" + saasCount + " dangling toward third-party services)" : "") +
       ". They are signals to verify manually, not confirmed takeovers.";
@@ -548,7 +612,9 @@
         if (da === null && db === null) return a.name.localeCompare(b.name);
         if (da === null) return 1;
         if (db === null) return -1;
-        return da - db || a.name.localeCompare(b.name);
+        return da - db ||
+          String(a.expires_at || "9999").localeCompare(String(b.expires_at || "9999")) ||
+          a.name.localeCompare(b.name);
       });
       const when = data.generated_at ? formatDate(data.generated_at) : "unknown date";
       updatedEl.textContent = "Last checked " + when + " (UTC). Countdowns update live in your browser.";

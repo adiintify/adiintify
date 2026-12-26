@@ -1291,7 +1291,7 @@ test("contact API: honest 503 when unconfigured, rejects cross-origin/invalid, s
 test("certwatch: data.json schema, categories and collector allowlist", () => {
   const data = JSON.parse(readRepoFile("certwatch/data.json"));
   assert.ok(data.generated_at, "certwatch data missing generated_at");
-  assert.ok(Array.isArray(data.sites) && data.sites.length >= 40, "certwatch should track at least 40 sites");
+  assert.ok(Array.isArray(data.sites) && data.sites.length >= 110, "certwatch should track at least 110 sites");
   const categories = new Set(["Global", "India", "Banking", "Government"]);
   const hosts = new Set();
   for (const site of data.sites) {
@@ -1337,12 +1337,22 @@ test("certwatch: data.json schema, categories and collector allowlist", () => {
   assert.match(script, /api\.certspotter\.com/, "search must query Certificate Transparency");
   assert.match(script, /searchParams\.set\("q"/, "search must be shareable via ?q=");
   assert.match(script, /AbortController/, "search requests must time out instead of hanging");
-  assert.match(script, /graveyard candidates need manual verification/, "verdict must incorporate graveyard candidates");
+  assert.match(script, /graveyard candidate.*manual verification/, "verdict must incorporate graveyard candidates");
   assert.match(script, /Live TLS \(CertWatch daily check\)/, "tracked hosts must show live TLS cert date");
   assert.match(script, /"Resolves"/, "DNS label must say Resolves, not unknown");
   assert.match(script, /"None"\)/, "restricted takeover window must read None");
   assert.match(page, /Status legend/, "leaderboard must explain status thresholds");
-  assert.match(page, /script\.mjs\?v=3/, "script version must be bumped for immutable cache");
+  assert.match(page, /script\.mjs\?v=4/, "script version must be bumped for immutable cache");
+  assert.match(script, /Could not verify domain expiry/, "unknown RDAP must never render as safe");
+  assert.match(script, /CertWatch daily check \(live RDAP unavailable/, "tracked domain fallback must be labelled");
+  assert.match(script, /hostVariants/, "apex and www must match tracked live TLS readings");
+  assert.match(page, /Stale<\/strong> means/, "legend must explain stale rows");
+  assert.match(page, /Restricted<\/span> the public can never register/, "namespace definitions must be visible, not tooltip-only");
+  assert.match(page, /id="statDomainClosest"/, "soonest domain expiry must be surfaced");
+  assert.match(page, /id="certCount"/, "filtered row count must be shown");
+  assert.match(script, /most recently certificated first/, "graveyard sampling must be explained");
+  const collectorSites = collector.match(/\("[^"]+", "[^"]+", "(?:Global|India|Banking|Government)"\)/g) || [];
+  assert.equal(collectorSites.length, data.sites.length, "collector allowlist and data.json must track the same count");
 });
 
 test("password_generator: .hidden overrides .options-panel display:flex", () => {

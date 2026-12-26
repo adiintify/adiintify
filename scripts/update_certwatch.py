@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "certwatch" / "data.json"
 TIMEOUT_SECONDS = 8
-MAX_WORKERS = 12
+MAX_WORKERS = 16
 
 # (display name, hostname, category)
 SITES = [
@@ -51,6 +51,28 @@ SITES = [
     ("TikTok", "www.tiktok.com", "Global"),
     ("Spotify", "open.spotify.com", "Global"),
     ("Twitch", "www.twitch.tv", "Global"),
+    ("Uber", "www.uber.com", "Global"),
+    ("Claude", "claude.ai", "Global"),
+    ("Gemini", "gemini.google.com", "Global"),
+    ("Cloudflare", "www.cloudflare.com", "Global"),
+    ("AWS", "aws.amazon.com", "Global"),
+    ("Microsoft Azure", "azure.microsoft.com", "Global"),
+    ("Google Cloud", "cloud.google.com", "Global"),
+    ("Discord", "discord.com", "Global"),
+    ("Zoom", "zoom.us", "Global"),
+    ("Outlook", "outlook.live.com", "Global"),
+    ("Gmail", "mail.google.com", "Global"),
+    ("Google Drive", "drive.google.com", "Global"),
+    ("Google Play", "play.google.com", "Global"),
+    ("Steam", "store.steampowered.com", "Global"),
+    ("Roblox", "www.roblox.com", "Global"),
+    ("Booking.com", "www.booking.com", "Global"),
+    ("Airbnb", "www.airbnb.com", "Global"),
+    ("Visa", "www.visa.com", "Global"),
+    ("Mastercard", "www.mastercard.com", "Global"),
+    ("PayPal", "www.paypal.com", "Global"),
+    ("Binance", "www.binance.com", "Global"),
+    ("Prime Video", "www.primevideo.com", "Global"),
     # India: commerce, food, fintech, travel
     ("Flipkart", "www.flipkart.com", "India"),
     ("Amazon India", "www.amazon.in", "India"),
@@ -69,6 +91,24 @@ SITES = [
     ("Air India", "www.airindia.com", "India"),
     ("Jio", "www.jio.com", "India"),
     ("Airtel", "www.airtel.in", "India"),
+    ("Vi", "www.myvi.in", "India"),
+    ("BSNL", "www.bsnl.co.in", "India"),
+    ("Google Pay", "pay.google.com", "India"),
+    ("Blinkit", "blinkit.com", "India"),
+    ("Zepto", "www.zeptonow.com", "India"),
+    ("Ola", "www.olacabs.com", "India"),
+    ("Rapido", "www.rapido.bike", "India"),
+    ("Upstox", "upstox.com", "India"),
+    ("Angel One", "www.angelone.in", "India"),
+    ("CoinDCX", "coindcx.com", "India"),
+    ("Hotstar", "www.hotstar.com", "India"),
+    ("JioCinema", "www.jiocinema.com", "India"),
+    ("BookMyShow", "in.bookmyshow.com", "India"),
+    ("Meesho", "www.meesho.com", "India"),
+    ("BigBasket", "www.bigbasket.com", "India"),
+    ("JioMart", "www.jiomart.com", "India"),
+    ("Cleartrip", "www.cleartrip.com", "India"),
+    ("BharatPe", "bharatpe.com", "India"),
     # Banking: restricted .bank.in namespace (RBI mandate, IDRBT registrar)
     ("SBI (bank.in)", "onlinesbi.sbi.bank.in", "Banking"),
     ("HDFC Bank (bank.in)", "www.hdfc.bank.in", "Banking"),
@@ -77,6 +117,14 @@ SITES = [
     ("Kotak Bank (bank.in)", "www.kotak.bank.in", "Banking"),
     ("Punjab National Bank (bank.in)", "www.pnb.bank.in", "Banking"),
     ("Bank of Baroda (bank.in)", "www.bankofbaroda.bank.in", "Banking"),
+    ("Yes Bank (bank.in)", "www.yes.bank.in", "Banking"),
+    ("IDFC First (bank.in)", "www.idfcfirst.bank.in", "Banking"),
+    ("IndusInd (bank.in)", "www.indusind.bank.in", "Banking"),
+    ("Federal Bank (bank.in)", "www.federal.bank.in", "Banking"),
+    ("Union Bank (bank.in)", "www.unionbankofindia.bank.in", "Banking"),
+    ("Canara Bank (bank.in)", "www.canarabank.bank.in", "Banking"),
+    ("Indian Bank (bank.in)", "www.indianbank.bank.in", "Banking"),
+    ("Bank of India (bank.in)", "www.bankofindia.bank.in", "Banking"),
     # Banking: legacy public domains, still redirecting, re-registerable
     ("SBI (legacy)", "sbi.co.in", "Banking"),
     ("SBI Online (legacy)", "onlinesbi.sbi", "Banking"),
@@ -86,6 +134,14 @@ SITES = [
     ("Kotak Bank (legacy)", "www.kotak.com", "Banking"),
     ("Punjab National Bank (legacy)", "www.pnbindia.in", "Banking"),
     ("Bank of Baroda (legacy)", "www.bankofbaroda.in", "Banking"),
+    ("Yes Bank (legacy)", "www.yesbank.in", "Banking"),
+    ("IDFC First (legacy)", "www.idfcfirstbank.com", "Banking"),
+    ("IndusInd (legacy)", "indusind.com", "Banking"),
+    ("Federal Bank (legacy)", "www.federalbank.co.in", "Banking"),
+    ("Union Bank (legacy)", "www.unionbankofindia.co.in", "Banking"),
+    ("Canara Bank (legacy)", "www.canarabank.com", "Banking"),
+    ("Indian Bank (legacy)", "www.indianbank.in", "Banking"),
+    ("Bank of India (legacy)", "www.bankofindia.co.in", "Banking"),
     ("NPCI", "www.npci.org.in", "Banking"),
     ("RBI", "www.rbi.org.in", "Banking"),
     # Government and essential services
@@ -99,6 +155,14 @@ SITES = [
     ("EPFO", "www.epfindia.gov.in", "Government"),
     ("Passport Seva", "www.passportindia.gov.in", "Government"),
     ("MyGov", "www.mygov.in", "Government"),
+    ("UMANG", "web.umang.gov.in", "Government"),
+    ("eCourts", "ecourts.gov.in", "Government"),
+    ("MCA", "www.mca.gov.in", "Government"),
+    ("Parivahan", "parivahan.gov.in", "Government"),
+    ("CoWIN", "www.cowin.gov.in", "Government"),
+    ("GeM", "gem.gov.in", "Government"),
+    ("CERT-In", "www.cert-in.org.in", "Government"),
+    ("Election Commission", "eci.gov.in", "Government"),
 ]
 
 
@@ -110,7 +174,7 @@ MULTI_LABEL_SUFFIXES = {
 }
 # Namespaces the public cannot register into, even after expiry.
 RESTRICTED_SUFFIXES = ("bank.in", "gov.in", "nic.in", "ac.in", "mil.in", "edu.in")
-USER_AGENT = "adiintify-certwatch/2.0 (+https://adiintify.com/certwatch/)"
+USER_AGENT = "adiintify-certwatch/2.2 (+https://adiintify.com/certwatch/)"
 # Typical public-domain lifecycle after expiry: about 30 days grace,
 # 30 days redemption, 5 days pending delete. Registrar and registry
 # dependent, so the drop date is always labelled an estimate.
@@ -242,6 +306,8 @@ def check_site(site):
         "registrar": None,
         "estimated_drop_at": None,
         "domain_error": None,
+        "last_ok_at": None,
+        "stale_since": None,
     }
     context = ssl.create_default_context()
     try:
@@ -258,6 +324,7 @@ def check_site(site):
             issued_at=issued.strftime("%Y-%m-%dT%H:%M:%SZ"),
             days_left=(expires - now).days,
             issuer=issuer_name(cert),
+            last_ok_at=now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         )
     except Exception as exc:  # keep collecting the rest of the board
         result["error"] = f"{type(exc).__name__}: {exc}"[:200]
@@ -290,11 +357,13 @@ def main():
                     days_left=old.get("days_left"),
                     issuer=old.get("issuer"),
                     tls_version=old.get("tls_version"),
+                    last_ok_at=old.get("last_ok_at"),
+                    stale_since=old.get("stale_since") or old.get("last_ok_at"),
                 )
 
     # Domain registration expiry, one RDAP lookup per registrable domain.
     domains = sorted({entry["domain"] for entry in results})
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         domain_info = dict(zip(domains, pool.map(check_domain, domains)))
     for entry in results:
         info = domain_info.get(entry["domain"], {})
@@ -309,7 +378,7 @@ def main():
 
     def sort_key(entry):
         days = entry["days_left"]
-        return (days is None, days if days is not None else 0, entry["name"].lower())
+        return (days is None, days if days is not None else 0, entry["expires_at"] or "9999", entry["name"].lower())
 
     results.sort(key=sort_key)
     payload = {
