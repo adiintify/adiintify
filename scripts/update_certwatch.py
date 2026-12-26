@@ -2,7 +2,8 @@
 """CertWatch data collector.
 
 Connects to a fixed allowlist of well-known sites on port 443, reads the
-TLS certificate each site actually serves, and writes certwatch/data.json.
+TLS certificate each site actually serves, looks up each registrable
+domain's registration expiry over RDAP, and writes certwatch/data.json.
 
 Security notes:
 - The host list is hardcoded. This script never connects to user input,
@@ -18,6 +19,8 @@ import json
 import socket
 import ssl
 import sys
+import time
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -66,15 +69,23 @@ SITES = [
     ("Air India", "www.airindia.com", "India"),
     ("Jio", "www.jio.com", "India"),
     ("Airtel", "www.airtel.in", "India"),
-    # Banking and payments infrastructure
-    ("SBI", "sbi.co.in", "Banking"),
-    ("SBI Online", "onlinesbi.sbi", "Banking"),
-    ("HDFC Bank", "www.hdfcbank.com", "Banking"),
-    ("ICICI Bank", "www.icicibank.com", "Banking"),
-    ("Axis Bank", "www.axisbank.com", "Banking"),
-    ("Kotak Mahindra Bank", "www.kotak.com", "Banking"),
-    ("Punjab National Bank", "www.pnbindia.in", "Banking"),
-    ("Bank of Baroda", "www.bankofbaroda.in", "Banking"),
+    # Banking: restricted .bank.in namespace (RBI mandate, IDRBT registrar)
+    ("SBI (bank.in)", "onlinesbi.sbi.bank.in", "Banking"),
+    ("HDFC Bank (bank.in)", "www.hdfc.bank.in", "Banking"),
+    ("ICICI Bank (bank.in)", "www.icici.bank.in", "Banking"),
+    ("Axis Bank (bank.in)", "www.axis.bank.in", "Banking"),
+    ("Kotak Bank (bank.in)", "www.kotak.bank.in", "Banking"),
+    ("Punjab National Bank (bank.in)", "www.pnb.bank.in", "Banking"),
+    ("Bank of Baroda (bank.in)", "www.bankofbaroda.bank.in", "Banking"),
+    # Banking: legacy public domains, still redirecting, re-registerable
+    ("SBI (legacy)", "sbi.co.in", "Banking"),
+    ("SBI Online (legacy)", "onlinesbi.sbi", "Banking"),
+    ("HDFC Bank (legacy)", "www.hdfcbank.com", "Banking"),
+    ("ICICI Bank (legacy)", "www.icicibank.com", "Banking"),
+    ("Axis Bank (legacy)", "www.axisbank.com", "Banking"),
+    ("Kotak Bank (legacy)", "www.kotak.com", "Banking"),
+    ("Punjab National Bank (legacy)", "www.pnbindia.in", "Banking"),
+    ("Bank of Baroda (legacy)", "www.bankofbaroda.in", "Banking"),
     ("NPCI", "www.npci.org.in", "Banking"),
     ("RBI", "www.rbi.org.in", "Banking"),
     # Government and essential services
@@ -89,6 +100,111 @@ SITES = [
     ("Passport Seva", "www.passportindia.gov.in", "Government"),
     ("MyGov", "www.mygov.in", "Government"),
 ]
+
+
+# Suffixes where the registrable domain is three labels, e.g. hdfc.bank.in.
+MULTI_LABEL_SUFFIXES = {
+    "bank.in", "gov.in", "nic.in", "ac.in", "co.in", "org.in", "net.in",
+    "firm.in", "gen.in", "ind.in", "res.in", "edu.in", "mil.in",
+    "co.uk", "org.uk", "com.au", "net.au", "co.nz", "com.sg", "co.jp",
+}
+# Namespaces the public cannot register into, even after expiry.
+RESTRICTED_SUFFIXES = ("bank.in", "gov.in", "nic.in", "ac.in", "mil.in", "edu.in")
+USER_AGENT = "adiintify-certwatch/2.0 (+https://adiintify.com/certwatch/)"
+# Typical public-domain lifecycle after expiry: about 30 days grace,
+# 30 days redemption, 5 days pending delete. Registrar and registry
+# dependent, so the drop date is always labelled an estimate.
+ESTIMATED_DROP_DAYS = 75
+
+
+def registrable_domain(host):
+    labels = host.lower().rstrip(".").split(".")
+    if len(labels) >= 3 and ".".join(labels[-2:]) in MULTI_LABEL_SUFFIXES:
+        return ".".join(labels[-3:])
+    if len(labels) >= 2:
+        return ".".join(labels[-2:])
+    return host.lower()
+
+
+def namespace_for(domain):
+    if domain.endswith(RESTRICTED_SUFFIXES) or domain.endswith(".sbi"):
+        return "restricted"
+    return "public"
+
+
+def fetch_json(url):
+    request = urllib.request.Request(
+        url, headers={"User-Agent": USER_AGENT, "Accept": "application/rdap+json, application/json"}
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        return json.loads(response.read().decode("utf-8", "replace"))
+
+
+_rdap_bootstrap = None
+
+
+def rdap_url(domain):
+    """Resolve the registry RDAP endpoint via the IANA bootstrap file."""
+    global _rdap_bootstrap
+    if _rdap_bootstrap is None:
+        try:
+            data = fetch_json("https://data.iana.org/rdap/dns.json")
+            _rdap_bootstrap = {}
+            for tlds, urls in data.get("services", []):
+                for tld in tlds:
+                    if urls:
+                        _rdap_bootstrap[tld.lower()] = urls[0].rstrip("/")
+        except Exception:
+            _rdap_bootstrap = {}
+    labels = domain.split(".")
+    for i in range(len(labels)):
+        suffix = ".".join(labels[i:])
+        if suffix in _rdap_bootstrap:
+            return _rdap_bootstrap[suffix] + "/domain/" + domain
+    return "https://rdap.org/domain/" + domain
+
+
+def registrar_name(rdap):
+    for entity in rdap.get("entities", []):
+        if "registrar" in entity.get("roles", []):
+            for item in entity.get("vcardArray", [None, []])[1]:
+                if item and item[0] == "fn" and len(item) >= 4:
+                    return str(item[3])[:80]
+    return None
+
+
+def check_domain(domain):
+    """Registration expiry for one registrable domain, via RDAP."""
+    result = {
+        "domain": domain,
+        "namespace": namespace_for(domain),
+        "domain_expires_at": None,
+        "domain_days_left": None,
+        "registrar": None,
+        "estimated_drop_at": None,
+        "domain_error": None,
+    }
+    try:
+        rdap = fetch_json(rdap_url(domain))
+        expiry = None
+        for event in rdap.get("events", []):
+            if event.get("eventAction") == "expiration":
+                expiry = event.get("eventDate")
+        if not expiry:
+            raise ValueError("RDAP response has no expiration event")
+        expires = datetime.datetime.fromisoformat(expiry.replace("Z", "+00:00"))
+        if expires.tzinfo is None:
+            expires = expires.replace(tzinfo=datetime.timezone.utc)
+        now = datetime.datetime.now(datetime.timezone.utc)
+        result["domain_expires_at"] = expires.strftime("%Y-%m-%dT%H:%M:%SZ")
+        result["domain_days_left"] = (expires - now).days
+        result["registrar"] = registrar_name(rdap)
+        if result["namespace"] == "public":
+            drop = expires + datetime.timedelta(days=ESTIMATED_DROP_DAYS)
+            result["estimated_drop_at"] = drop.strftime("%Y-%m-%dT%H:%M:%SZ")
+    except Exception as exc:
+        result["domain_error"] = f"{type(exc).__name__}: {exc}"[:200]
+    return result
 
 
 def parse_cert_date(value):
@@ -119,6 +235,13 @@ def check_site(site):
         "issuer": None,
         "tls_version": None,
         "error": None,
+        "domain": registrable_domain(host),
+        "namespace": namespace_for(registrable_domain(host)),
+        "domain_expires_at": None,
+        "domain_days_left": None,
+        "registrar": None,
+        "estimated_drop_at": None,
+        "domain_error": None,
     }
     context = ssl.create_default_context()
     try:
@@ -169,6 +292,21 @@ def main():
                     tls_version=old.get("tls_version"),
                 )
 
+    # Domain registration expiry, one RDAP lookup per registrable domain.
+    domains = sorted({entry["domain"] for entry in results})
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        domain_info = dict(zip(domains, pool.map(check_domain, domains)))
+    for entry in results:
+        info = domain_info.get(entry["domain"], {})
+        if info.get("domain_expires_at"):
+            entry.update(info)
+        else:
+            entry["domain_error"] = info.get("domain_error")
+            old = previous.get(entry["host"])
+            if old and old.get("domain_expires_at"):
+                for field in ("domain_expires_at", "domain_days_left", "registrar", "estimated_drop_at"):
+                    entry[field] = old.get(field)
+
     def sort_key(entry):
         days = entry["days_left"]
         return (days is None, days if days is not None else 0, entry["name"].lower())
@@ -178,7 +316,7 @@ def main():
         "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime(
             "%Y-%m-%dT%H:%M:%SZ"
         ),
-        "source": "Live TLS handshake on port 443, collected daily by GitHub Actions",
+        "source": "Live TLS handshake on port 443 plus RDAP domain expiry, collected daily by GitHub Actions. Estimated drop dates assume about 75 days of grace, redemption and pending delete and are registrar dependent.",
         "sites": results,
     }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)

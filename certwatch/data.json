@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-26T16:01:47Z",
-  "source": "Live TLS handshake on port 443, collected daily by GitHub Actions",
+  "generated_at": "2026-12-26T16:27:36Z",
+  "source": "Live TLS handshake on port 443 plus RDAP domain expiry, collected daily by GitHub Actions. Estimated drop dates assume about 75 days of grace, redemption and pending delete and are registrar dependent.",
   "sites": [
     {
-      "name": "SBI",
+      "name": "SBI (legacy)",
       "host": "sbi.co.in",
       "category": "Banking",
       "status": "ok",
@@ -12,7 +12,14 @@
       "days_left": 5,
       "issuer": "Entrust Limited",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "sbi.co.in",
+      "namespace": "public",
+      "domain_expires_at": "2028-10-30T19:05:33Z",
+      "domain_days_left": 674,
+      "registrar": "Sify Digital Services Limited",
+      "estimated_drop_at": "2029-01-13T19:05:33Z",
+      "domain_error": null
     },
     {
       "name": "Facebook",
@@ -24,7 +31,14 @@
       "days_left": 7,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "facebook.com",
+      "namespace": "public",
+      "domain_expires_at": "2034-03-30T04:00:00Z",
+      "domain_days_left": 2650,
+      "registrar": "RegistrarSafe, LLC",
+      "estimated_drop_at": "2034-06-13T04:00:00Z",
+      "domain_error": null
     },
     {
       "name": "Instagram",
@@ -36,7 +50,14 @@
       "days_left": 7,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "instagram.com",
+      "namespace": "public",
+      "domain_expires_at": "2034-06-04T13:37:18Z",
+      "domain_days_left": 2716,
+      "registrar": "RegistrarSafe, LLC",
+      "estimated_drop_at": "2034-08-18T13:37:18Z",
+      "domain_error": null
     },
     {
       "name": "WhatsApp",
@@ -48,7 +69,14 @@
       "days_left": 7,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "whatsapp.com",
+      "namespace": "public",
+      "domain_expires_at": "2034-09-04T12:39:12Z",
+      "domain_days_left": 2808,
+      "registrar": "RegistrarSafe, LLC",
+      "estimated_drop_at": "2034-11-18T12:39:12Z",
+      "domain_error": null
     },
     {
       "name": "Jio",
@@ -60,10 +88,17 @@
       "days_left": 12,
       "issuer": "GlobalSign nv-sa",
       "tls_version": "TLSv1.2",
-      "error": null
+      "error": null,
+      "domain": "jio.com",
+      "namespace": "public",
+      "domain_expires_at": "2035-11-19T05:00:00Z",
+      "domain_days_left": 3249,
+      "registrar": "GoDaddy.com, LLC",
+      "estimated_drop_at": "2036-02-02T05:00:00Z",
+      "domain_error": null
     },
     {
-      "name": "Bank of Baroda",
+      "name": "Bank of Baroda (legacy)",
       "host": "www.bankofbaroda.in",
       "category": "Banking",
       "status": "ok",
@@ -72,7 +107,14 @@
       "days_left": 13,
       "issuer": "GlobalSign nv-sa",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "bankofbaroda.in",
+      "namespace": "public",
+      "domain_expires_at": "2031-02-17T19:05:18Z",
+      "domain_days_left": 1514,
+      "registrar": "Terranet (India) Private Limited",
+      "estimated_drop_at": "2031-05-03T19:05:18Z",
+      "domain_error": null
     },
     {
       "name": "EPFO",
@@ -84,7 +126,14 @@
       "days_left": 14,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "epfindia.gov.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2026-12-31T05:00:00Z",
+      "domain_days_left": 4,
+      "registrar": "National Informatics Centre",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "Spotify",
@@ -96,10 +145,36 @@
       "days_left": 19,
       "issuer": "Certainly",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "spotify.com",
+      "namespace": "public",
+      "domain_expires_at": "2030-04-23T09:07:50Z",
+      "domain_days_left": 1213,
+      "registrar": "Abion AB",
+      "estimated_drop_at": "2030-07-07T09:07:50Z",
+      "domain_error": null
     },
     {
-      "name": "Axis Bank",
+      "name": "Axis Bank (bank.in)",
+      "host": "www.axis.bank.in",
+      "category": "Banking",
+      "status": "ok",
+      "expires_at": "2027-01-15T23:59:59Z",
+      "issued_at": "2026-07-29T00:00:00Z",
+      "days_left": 20,
+      "issuer": "DigiCert Inc",
+      "tls_version": "TLSv1.3",
+      "error": null,
+      "domain": "axis.bank.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2031-10-02T09:53:57Z",
+      "domain_days_left": 1740,
+      "registrar": "Institute for Development and Research in Banking Technology (IDRBT)",
+      "estimated_drop_at": null,
+      "domain_error": null
+    },
+    {
+      "name": "Axis Bank (legacy)",
       "host": "www.axisbank.com",
       "category": "Banking",
       "status": "ok",
@@ -108,10 +183,36 @@
       "days_left": 20,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "axisbank.com",
+      "namespace": "public",
+      "domain_expires_at": "2034-01-15T05:00:00Z",
+      "domain_days_left": 2576,
+      "registrar": "Network Solutions, LLC",
+      "estimated_drop_at": "2034-03-31T05:00:00Z",
+      "domain_error": null
     },
     {
-      "name": "HDFC Bank",
+      "name": "HDFC Bank (bank.in)",
+      "host": "www.hdfc.bank.in",
+      "category": "Banking",
+      "status": "ok",
+      "expires_at": "2027-01-15T23:59:59Z",
+      "issued_at": "2026-07-01T00:00:00Z",
+      "days_left": 20,
+      "issuer": "DigiCert Inc",
+      "tls_version": "TLSv1.3",
+      "error": null,
+      "domain": "hdfc.bank.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2027-07-16T11:03:17Z",
+      "domain_days_left": 201,
+      "registrar": "Institute for Development and Research in Banking Technology (IDRBT)",
+      "estimated_drop_at": null,
+      "domain_error": null
+    },
+    {
+      "name": "HDFC Bank (legacy)",
       "host": "www.hdfcbank.com",
       "category": "Banking",
       "status": "ok",
@@ -120,7 +221,14 @@
       "days_left": 20,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "hdfcbank.com",
+      "namespace": "public",
+      "domain_expires_at": "2027-04-11T04:00:00Z",
+      "domain_days_left": 105,
+      "registrar": "PDR Ltd. d/b/a PublicDomainRegistry.com",
+      "estimated_drop_at": "2027-06-25T04:00:00Z",
+      "domain_error": null
     },
     {
       "name": "SEBI",
@@ -132,7 +240,14 @@
       "days_left": 20,
       "issuer": "Sectigo Limited",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "sebi.gov.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2027-02-28T05:00:00Z",
+      "domain_days_left": 63,
+      "registrar": "National Informatics Centre",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "Microsoft",
@@ -144,7 +259,14 @@
       "days_left": 22,
       "issuer": "Microsoft Corporation",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "microsoft.com",
+      "namespace": "public",
+      "domain_expires_at": "2027-05-03T04:00:00Z",
+      "domain_days_left": 127,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2027-07-17T04:00:00Z",
+      "domain_error": null
     },
     {
       "name": "IRCTC",
@@ -156,7 +278,14 @@
       "days_left": 25,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "irctc.co.in",
+      "namespace": "public",
+      "domain_expires_at": "2027-06-04T19:48:17Z",
+      "domain_days_left": 160,
+      "registrar": "GoDaddy",
+      "estimated_drop_at": "2027-08-18T19:48:17Z",
+      "domain_error": null
     },
     {
       "name": "CRED",
@@ -168,7 +297,14 @@
       "days_left": 27,
       "issuer": "GlobalSign nv-sa",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "cred.club",
+      "namespace": "public",
+      "domain_expires_at": "2027-07-23T17:09:51Z",
+      "domain_days_left": 209,
+      "registrar": "GoDaddy.com, LLC",
+      "estimated_drop_at": "2027-10-06T17:09:51Z",
+      "domain_error": null
     },
     {
       "name": "GitHub",
@@ -180,7 +316,14 @@
       "days_left": 32,
       "issuer": "Sectigo Limited",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "github.com",
+      "namespace": "public",
+      "domain_expires_at": "2028-10-09T18:20:50Z",
+      "domain_days_left": 653,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2028-12-23T18:20:50Z",
+      "domain_error": null
     },
     {
       "name": "X (Twitter)",
@@ -192,7 +335,14 @@
       "days_left": 46,
       "issuer": "Let's Encrypt",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "x.com",
+      "namespace": "public",
+      "domain_expires_at": "2034-10-20T19:56:17Z",
+      "domain_days_left": 2855,
+      "registrar": "GoDaddy.com, LLC",
+      "estimated_drop_at": "2035-01-03T19:56:17Z",
+      "domain_error": null
     },
     {
       "name": "OpenAI",
@@ -204,7 +354,14 @@
       "days_left": 47,
       "issuer": "Google Trust Services",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "openai.com",
+      "namespace": "public",
+      "domain_expires_at": "2029-01-19T19:28:24Z",
+      "domain_days_left": 755,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2029-04-04T19:28:24Z",
+      "domain_error": null
     },
     {
       "name": "Zerodha",
@@ -216,7 +373,14 @@
       "days_left": 49,
       "issuer": "Google Trust Services",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "zerodha.com",
+      "namespace": "public",
+      "domain_expires_at": "2033-02-17T12:26:39Z",
+      "domain_days_left": 2244,
+      "registrar": "Cloudflare, Inc.",
+      "estimated_drop_at": "2033-05-03T12:26:39Z",
+      "domain_error": null
     },
     {
       "name": "Reddit",
@@ -228,7 +392,33 @@
       "days_left": 52,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "reddit.com",
+      "namespace": "public",
+      "domain_expires_at": "2028-04-29T17:59:19Z",
+      "domain_days_left": 490,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2028-07-13T17:59:19Z",
+      "domain_error": null
+    },
+    {
+      "name": "Kotak Bank (bank.in)",
+      "host": "www.kotak.bank.in",
+      "category": "Banking",
+      "status": "ok",
+      "expires_at": "2027-02-19T10:30:04Z",
+      "issued_at": "2026-11-21T09:30:06Z",
+      "days_left": 54,
+      "issuer": "Google Trust Services",
+      "tls_version": "TLSv1.3",
+      "error": null,
+      "domain": "kotak.bank.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2028-09-12T11:04:45Z",
+      "domain_days_left": 625,
+      "registrar": "Institute for Development and Research in Banking Technology (IDRBT)",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "Netflix",
@@ -240,7 +430,33 @@
       "days_left": 54,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "netflix.com",
+      "namespace": "public",
+      "domain_expires_at": "2027-11-10T05:00:00Z",
+      "domain_days_left": 318,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2028-01-24T05:00:00Z",
+      "domain_error": null
+    },
+    {
+      "name": "Punjab National Bank (bank.in)",
+      "host": "www.pnb.bank.in",
+      "category": "Banking",
+      "status": "ok",
+      "expires_at": "2027-02-18T23:59:59Z",
+      "issued_at": "2026-08-04T00:00:00Z",
+      "days_left": 54,
+      "issuer": "DigiCert Inc",
+      "tls_version": "TLSv1.3",
+      "error": null,
+      "domain": "pnb.bank.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2027-07-15T11:40:45Z",
+      "domain_days_left": 200,
+      "registrar": "Institute for Development and Research in Banking Technology (IDRBT)",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "Google",
@@ -252,7 +468,14 @@
       "days_left": 57,
       "issuer": "Google Trust Services",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "google.com",
+      "namespace": "public",
+      "domain_expires_at": "2028-09-14T04:00:00Z",
+      "domain_days_left": 627,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2028-11-28T04:00:00Z",
+      "domain_error": null
     },
     {
       "name": "YouTube",
@@ -264,7 +487,14 @@
       "days_left": 57,
       "issuer": "Google Trust Services",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "youtube.com",
+      "namespace": "public",
+      "domain_expires_at": "2027-02-15T05:13:12Z",
+      "domain_days_left": 50,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2027-05-01T05:13:12Z",
+      "domain_error": null
     },
     {
       "name": "ChatGPT",
@@ -276,7 +506,14 @@
       "days_left": 58,
       "issuer": "Google Trust Services",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "chatgpt.com",
+      "namespace": "public",
+      "domain_expires_at": "2027-11-30T23:59:19Z",
+      "domain_days_left": 339,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2028-02-13T23:59:19Z",
+      "domain_error": null
     },
     {
       "name": "Nykaa",
@@ -288,7 +525,14 @@
       "days_left": 61,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "nykaa.com",
+      "namespace": "public",
+      "domain_expires_at": "2028-03-05T15:15:41Z",
+      "domain_days_left": 434,
+      "registrar": "GoDaddy.com, LLC",
+      "estimated_drop_at": "2028-05-19T15:15:41Z",
+      "domain_error": null
     },
     {
       "name": "Wikipedia",
@@ -300,7 +544,14 @@
       "days_left": 67,
       "issuer": "Let's Encrypt",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "wikipedia.org",
+      "namespace": "public",
+      "domain_expires_at": "2028-01-13T00:12:14Z",
+      "domain_days_left": 382,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2028-03-28T00:12:14Z",
+      "domain_error": null
     },
     {
       "name": "Telegram",
@@ -312,7 +563,14 @@
       "days_left": 74,
       "issuer": "GoDaddy.com",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "telegram.org",
+      "namespace": "public",
+      "domain_expires_at": "2031-12-15T14:48:05Z",
+      "domain_days_left": 1814,
+      "registrar": "GoDaddy.com, LLC",
+      "estimated_drop_at": "2032-02-28T14:48:05Z",
+      "domain_error": null
     },
     {
       "name": "India.gov.in",
@@ -324,10 +582,36 @@
       "days_left": 75,
       "issuer": "Let's Encrypt",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "india.gov.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2027-09-26T09:59:48Z",
+      "domain_days_left": 273,
+      "registrar": "National Informatics Centre",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
-      "name": "Kotak Mahindra Bank",
+      "name": "ICICI Bank (bank.in)",
+      "host": "www.icici.bank.in",
+      "category": "Banking",
+      "status": "ok",
+      "expires_at": "2027-03-13T23:59:59Z",
+      "issued_at": "2026-08-27T00:00:00Z",
+      "days_left": 77,
+      "issuer": "Sectigo Limited",
+      "tls_version": "TLSv1.3",
+      "error": null,
+      "domain": "icici.bank.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2031-10-02T11:42:54Z",
+      "domain_days_left": 1740,
+      "registrar": "Institute for Development and Research in Banking Technology (IDRBT)",
+      "estimated_drop_at": null,
+      "domain_error": null
+    },
+    {
+      "name": "Kotak Bank (legacy)",
       "host": "www.kotak.com",
       "category": "Banking",
       "status": "ok",
@@ -336,7 +620,14 @@
       "days_left": 79,
       "issuer": "Let's Encrypt",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "kotak.com",
+      "namespace": "public",
+      "domain_expires_at": "2028-11-02T04:00:00Z",
+      "domain_days_left": 676,
+      "registrar": "Network Solutions, LLC",
+      "estimated_drop_at": "2029-01-16T04:00:00Z",
+      "domain_error": null
     },
     {
       "name": "Airtel",
@@ -348,7 +639,14 @@
       "days_left": 86,
       "issuer": "Let's Encrypt",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "airtel.in",
+      "namespace": "public",
+      "domain_expires_at": "2034-01-06T03:10:05Z",
+      "domain_days_left": 2567,
+      "registrar": "GoDaddy",
+      "estimated_drop_at": "2034-03-22T03:10:05Z",
+      "domain_error": null
     },
     {
       "name": "Groww",
@@ -360,7 +658,14 @@
       "days_left": 86,
       "issuer": "Starfield Technologies",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "groww.in",
+      "namespace": "public",
+      "domain_expires_at": "2029-04-01T04:45:36Z",
+      "domain_days_left": 826,
+      "registrar": "Brandsight, Inc",
+      "estimated_drop_at": "2029-06-15T04:45:36Z",
+      "domain_error": null
     },
     {
       "name": "Razorpay",
@@ -372,7 +677,33 @@
       "days_left": 86,
       "issuer": "Amazon",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "razorpay.com",
+      "namespace": "public",
+      "domain_expires_at": "2027-08-23T18:36:27Z",
+      "domain_days_left": 240,
+      "registrar": "Gandi SAS",
+      "estimated_drop_at": "2027-11-06T18:36:27Z",
+      "domain_error": null
+    },
+    {
+      "name": "SBI (bank.in)",
+      "host": "onlinesbi.sbi.bank.in",
+      "category": "Banking",
+      "status": "ok",
+      "expires_at": "2027-03-25T23:59:59Z",
+      "issued_at": "2026-09-08T00:00:00Z",
+      "days_left": 89,
+      "issuer": "DigiCert Inc",
+      "tls_version": "TLSv1.3",
+      "error": null,
+      "domain": "sbi.bank.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2028-08-11T09:44:16Z",
+      "domain_days_left": 593,
+      "registrar": "Institute for Development and Research in Banking Technology (IDRBT)",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "RBI",
@@ -384,7 +715,33 @@
       "days_left": 94,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "rbi.org.in",
+      "namespace": "public",
+      "domain_expires_at": "2027-02-28T05:00:00Z",
+      "domain_days_left": 63,
+      "registrar": "Sify Digital Services Limited",
+      "estimated_drop_at": "2027-05-14T05:00:00Z",
+      "domain_error": null
+    },
+    {
+      "name": "Bank of Baroda (bank.in)",
+      "host": "www.bankofbaroda.bank.in",
+      "category": "Banking",
+      "status": "ok",
+      "expires_at": "2027-04-08T12:51:29Z",
+      "issued_at": "2026-09-21T12:51:29Z",
+      "days_left": 102,
+      "issuer": "GlobalSign nv-sa",
+      "tls_version": "TLSv1.3",
+      "error": null,
+      "domain": "bankofbaroda.bank.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2035-09-02T13:15:26Z",
+      "domain_days_left": 3171,
+      "registrar": "Institute for Development and Research in Banking Technology (IDRBT)",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "Swiggy",
@@ -396,7 +753,14 @@
       "days_left": 104,
       "issuer": "GoDaddy.com",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "swiggy.com",
+      "namespace": "public",
+      "domain_expires_at": "2035-03-28T18:55:55Z",
+      "domain_days_left": 3014,
+      "registrar": "GoDaddy.com, LLC",
+      "estimated_drop_at": "2035-06-11T18:55:55Z",
+      "domain_error": null
     },
     {
       "name": "Twitch",
@@ -408,7 +772,14 @@
       "days_left": 107,
       "issuer": "GlobalSign nv-sa",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "twitch.tv",
+      "namespace": "public",
+      "domain_expires_at": "2027-06-08T22:31:23Z",
+      "domain_days_left": 164,
+      "registrar": "MarkMonitor, Inc.",
+      "estimated_drop_at": "2027-08-22T22:31:23Z",
+      "domain_error": null
     },
     {
       "name": "Zomato",
@@ -420,10 +791,17 @@
       "days_left": 114,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "zomato.com",
+      "namespace": "public",
+      "domain_expires_at": "2033-02-24T23:57:07Z",
+      "domain_days_left": 2252,
+      "registrar": "101domain GRS Limited",
+      "estimated_drop_at": "2033-05-10T23:57:07Z",
+      "domain_error": null
     },
     {
-      "name": "ICICI Bank",
+      "name": "ICICI Bank (legacy)",
       "host": "www.icicibank.com",
       "category": "Banking",
       "status": "ok",
@@ -432,7 +810,14 @@
       "days_left": 123,
       "issuer": "Sectigo Limited",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "icicibank.com",
+      "namespace": "public",
+      "domain_expires_at": "2028-07-15T04:00:00Z",
+      "domain_days_left": 566,
+      "registrar": "Network Solutions, LLC",
+      "estimated_drop_at": "2028-09-28T04:00:00Z",
+      "domain_error": null
     },
     {
       "name": "Air India",
@@ -444,7 +829,14 @@
       "days_left": 126,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "airindia.com",
+      "namespace": "public",
+      "domain_expires_at": "2036-02-14T05:00:00Z",
+      "domain_days_left": 3336,
+      "registrar": "BigRock Solutions Ltd",
+      "estimated_drop_at": "2036-04-29T05:00:00Z",
+      "domain_error": null
     },
     {
       "name": "UIDAI (Aadhaar)",
@@ -456,7 +848,14 @@
       "days_left": 132,
       "issuer": "Sectigo",
       "tls_version": null,
-      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1006)"
+      "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1006)",
+      "domain": "uidai.gov.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2027-06-29T06:35:44Z",
+      "domain_days_left": 184,
+      "registrar": "National Informatics Centre",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "Flipkart",
@@ -468,7 +867,14 @@
       "days_left": 133,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "flipkart.com",
+      "namespace": "public",
+      "domain_expires_at": "2028-06-03T19:32:20Z",
+      "domain_days_left": 525,
+      "registrar": "GoDaddy Corporate Domains, LLC",
+      "estimated_drop_at": "2028-08-17T19:32:20Z",
+      "domain_error": null
     },
     {
       "name": "Passport Seva",
@@ -480,7 +886,14 @@
       "days_left": 134,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.2",
-      "error": null
+      "error": null,
+      "domain": "passportindia.gov.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2027-04-17T10:06:01Z",
+      "domain_days_left": 111,
+      "registrar": "National Informatics Centre",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "MyGov",
@@ -492,7 +905,14 @@
       "days_left": 137,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "mygov.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2027-04-23T13:32:31Z",
+      "domain_days_left": 117,
+      "registrar": "National Informatics Centre",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "Apple",
@@ -504,7 +924,14 @@
       "days_left": 138,
       "issuer": "Apple Inc.",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "apple.com",
+      "namespace": "public",
+      "domain_expires_at": "2027-02-20T05:00:00Z",
+      "domain_days_left": 55,
+      "registrar": "Nom-iq Ltd. dba COM LAUDE",
+      "estimated_drop_at": "2027-05-06T05:00:00Z",
+      "domain_error": null
     },
     {
       "name": "PhonePe",
@@ -516,7 +943,14 @@
       "days_left": 142,
       "issuer": "GoDaddy.com",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "phonepe.com",
+      "namespace": "public",
+      "domain_expires_at": "2032-12-02T13:46:04Z",
+      "domain_days_left": 2167,
+      "registrar": "GoDaddy.com, LLC",
+      "estimated_drop_at": "2033-02-15T13:46:04Z",
+      "domain_error": null
     },
     {
       "name": "MakeMyTrip",
@@ -528,7 +962,14 @@
       "days_left": 143,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "makemytrip.com",
+      "namespace": "public",
+      "domain_expires_at": "2029-05-08T13:44:42Z",
+      "domain_days_left": 863,
+      "registrar": "Register.com - Network Solutions, LLC",
+      "estimated_drop_at": "2029-07-22T13:44:42Z",
+      "domain_error": null
     },
     {
       "name": "Income Tax India",
@@ -540,7 +981,14 @@
       "days_left": 144,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "incometax.gov.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2027-07-31T04:00:00Z",
+      "domain_days_left": 216,
+      "registrar": "National Informatics Centre",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "IndiGo",
@@ -552,10 +1000,17 @@
       "days_left": 144,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "goindigo.in",
+      "namespace": "public",
+      "domain_expires_at": "2036-06-10T06:51:11Z",
+      "domain_days_left": 3453,
+      "registrar": "Tucows Domains Inc.",
+      "estimated_drop_at": "2036-08-24T06:51:11Z",
+      "domain_error": null
     },
     {
-      "name": "SBI Online",
+      "name": "SBI Online (legacy)",
       "host": "onlinesbi.sbi",
       "category": "Banking",
       "status": "ok",
@@ -564,7 +1019,14 @@
       "days_left": 146,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "onlinesbi.sbi",
+      "namespace": "restricted",
+      "domain_expires_at": "2027-04-27T07:30:50Z",
+      "domain_days_left": 121,
+      "registrar": "Synergy Wholesale Accreditations Pty Ltd",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "LinkedIn",
@@ -576,7 +1038,14 @@
       "days_left": 155,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "linkedin.com",
+      "namespace": "public",
+      "domain_expires_at": "2027-11-02T15:38:11Z",
+      "domain_days_left": 310,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2028-01-16T15:38:11Z",
+      "domain_error": null
     },
     {
       "name": "Paytm",
@@ -588,7 +1057,14 @@
       "days_left": 159,
       "issuer": "DigiCert, Inc.",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "paytm.com",
+      "namespace": "public",
+      "domain_expires_at": "2036-06-23T16:29:01Z",
+      "domain_days_left": 3467,
+      "registrar": "GoDaddy.com, LLC",
+      "estimated_drop_at": "2036-09-06T16:29:01Z",
+      "domain_error": null
     },
     {
       "name": "Myntra",
@@ -600,31 +1076,52 @@
       "days_left": 166,
       "issuer": "GlobalSign nv-sa",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "myntra.com",
+      "namespace": "public",
+      "domain_expires_at": "2031-12-13T14:20:35Z",
+      "domain_days_left": 1812,
+      "registrar": "GoDaddy.com, LLC",
+      "estimated_drop_at": "2032-02-26T14:20:35Z",
+      "domain_error": null
     },
     {
       "name": "GST Portal",
       "host": "www.gst.gov.in",
       "category": "Government",
-      "status": "stale",
+      "status": "ok",
       "expires_at": "2027-06-18T06:46:13Z",
       "issued_at": "2026-12-01T06:46:13Z",
       "days_left": 173,
-      "issuer": "GlobalSign",
-      "tls_version": null,
-      "error": "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1006)"
+      "issuer": "GlobalSign nv-sa",
+      "tls_version": "TLSv1.2",
+      "error": null,
+      "domain": "gst.gov.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2027-10-10T09:59:28Z",
+      "domain_days_left": 287,
+      "registrar": "National Informatics Centre",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
-      "name": "Punjab National Bank",
+      "name": "Punjab National Bank (legacy)",
       "host": "www.pnbindia.in",
       "category": "Banking",
-      "status": "stale",
+      "status": "ok",
       "expires_at": "2027-06-18T11:56:11Z",
       "issued_at": "2026-12-01T11:56:11Z",
       "days_left": 173,
-      "issuer": "GlobalSign",
-      "tls_version": null,
-      "error": "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1006)"
+      "issuer": "GlobalSign nv-sa",
+      "tls_version": "TLSv1.3",
+      "error": null,
+      "domain": "pnbindia.in",
+      "namespace": "public",
+      "domain_expires_at": "2031-02-16T06:40:21Z",
+      "domain_days_left": 1512,
+      "registrar": "MPS Infotecnics Limited",
+      "estimated_drop_at": "2031-05-02T06:40:21Z",
+      "domain_error": null
     },
     {
       "name": "NPCI",
@@ -636,7 +1133,14 @@
       "days_left": 176,
       "issuer": "DigiCert Inc",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "npci.org.in",
+      "namespace": "public",
+      "domain_expires_at": "2029-02-05T08:36:18Z",
+      "domain_days_left": 771,
+      "registrar": "OVI HOSTING PVT LTD",
+      "estimated_drop_at": "2029-04-21T08:36:18Z",
+      "domain_error": null
     },
     {
       "name": "DigiLocker",
@@ -648,7 +1152,14 @@
       "days_left": 181,
       "issuer": "Amazon",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "digilocker.gov.in",
+      "namespace": "restricted",
+      "domain_expires_at": "2027-02-16T07:19:59Z",
+      "domain_days_left": 51,
+      "registrar": "National Informatics Centre",
+      "estimated_drop_at": null,
+      "domain_error": null
     },
     {
       "name": "Amazon",
@@ -660,7 +1171,14 @@
       "days_left": 182,
       "issuer": "Amazon",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "amazon.com",
+      "namespace": "public",
+      "domain_expires_at": "2027-10-31T04:00:00Z",
+      "domain_days_left": 308,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2028-01-14T04:00:00Z",
+      "domain_error": null
     },
     {
       "name": "Amazon India",
@@ -672,7 +1190,14 @@
       "days_left": 185,
       "issuer": "Amazon",
       "tls_version": "TLSv1.3",
-      "error": null
+      "error": null,
+      "domain": "amazon.in",
+      "namespace": "public",
+      "domain_expires_at": "2027-02-11T11:14:14Z",
+      "domain_days_left": 46,
+      "registrar": "MarkMonitor Inc.",
+      "estimated_drop_at": "2027-04-27T11:14:14Z",
+      "domain_error": null
     },
     {
       "name": "TikTok",
@@ -684,7 +1209,14 @@
       "days_left": 189,
       "issuer": "DigiCert",
       "tls_version": null,
-      "error": "TimeoutError: timed out"
+      "error": "TimeoutError: timed out",
+      "domain": "tiktok.com",
+      "namespace": "public",
+      "domain_expires_at": "2028-07-20T04:00:00Z",
+      "domain_days_left": 571,
+      "registrar": "Gandi SAS",
+      "estimated_drop_at": "2028-10-03T04:00:00Z",
+      "domain_error": null
     }
   ]
 }

@@ -4,16 +4,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CertWatch: SSL Certificate Expiry Leaderboard | adiintify</title>
-  <meta name="description" content="Live leaderboard of well-known websites ranked by days left before their SSL/TLS certificate expires. Global giants, Indian banks, government and commerce sites, checked daily." />
+  <title>CertWatch: Certificate and Domain Expiry Radar | adiintify</title>
+  <meta name="description" content="Takeover Window search and expiry leaderboard for well-known websites: SSL certificate countdown, domain registration expiry, restricted bank.in and gov.in namespaces, and forgotten subdomain signals. Checked daily." />
   <meta name="theme-color" content="#5c94fc" />
   <link rel="canonical" href="https://adiintify.com/certwatch/" />
   <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
   <link rel="stylesheet" href="/fonts.css?v=2" />
   <link rel="stylesheet" href="/tool.css?v=3" />
-  <link rel="stylesheet" href="style.css?v=1" />
+  <link rel="stylesheet" href="style.css?v=2" />
   <script src="/tool-footer.js?v=2" defer></script>
-  <script type="module" src="script.mjs?v=1"></script>
+  <script type="module" src="script.mjs?v=2"></script>
 </head>
 
 <body>
@@ -25,16 +25,34 @@
 
     <div class="page-head">
       <h1>CertWatch</h1>
-      <p>Which famous website is closest to an expired-certificate outage? Well-known global, Indian, banking and government sites ranked by days left on the SSL/TLS certificate they serve.</p>
+      <p>Two clocks decide whether a trusted name stays trusted: the SSL/TLS certificate and the domain registration. CertWatch tracks both for well-known global, Indian, banking and government sites, and lets you check any domain's takeover window.</p>
     </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Takeover Window Search</h2>
+      </div>
+      <p class="cert-note">Enter any domain or subdomain. Using only public data (RDAP registration records, DNS and Certificate Transparency logs), CertWatch builds the timeline: certificate expiry, domain expiry, the estimated grace, redemption and pending-delete phases, and the estimated date a stranger could register the name. Restricted namespaces such as .bank.in and .gov.in can never be registered by the public.</p>
+      <div class="field">
+        <label for="windowSearch">Domain or subdomain</label>
+        <input type="text" id="windowSearch" placeholder="e.g. hdfcbank.com or offers.example.com" spellcheck="false" autocomplete="off" />
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="windowGo">Check takeover window</button>
+      </div>
+      <p class="notice" id="windowStatus"></p>
+      <div id="windowResult"></div>
+      <div id="graveyardResult"></div>
+    </section>
 
     <section class="card">
       <div class="grid-3 cert-stats">
         <div class="stat-tile"><span>Sites tracked</span><strong id="statTotal">-</strong></div>
-        <div class="stat-tile"><span>Expiring within 30 days</span><strong id="statSoon">-</strong></div>
-        <div class="stat-tile"><span>Closest expiry</span><strong id="statClosest">-</strong></div>
+        <div class="stat-tile"><span>Certificates expiring within 30 days</span><strong id="statSoon">-</strong></div>
+        <div class="stat-tile"><span>Closest certificate expiry</span><strong id="statClosest">-</strong></div>
       </div>
       <p class="notice" id="certUpdated">Loading certificate data...</p>
+      <p class="cert-note" id="certAggregate"></p>
     </section>
 
     <section class="card">
@@ -52,13 +70,17 @@
         <label for="certSearch">Search sites</label>
         <input type="text" id="certSearch" placeholder="e.g. HDFC, Google, IRCTC" spellcheck="false" autocomplete="off" />
       </div>
-      <div class="cert-table" role="table" aria-label="SSL certificate expiry leaderboard">
+      <div class="btn-row">
+        <button type="button" class="btn btn-sm" id="csvDownload">Download CSV</button>
+        <a class="btn btn-sm" href="data.json">Raw data.json for researchers</a>
+      </div>
+      <div class="cert-table" role="table" aria-label="Certificate and domain expiry leaderboard">
         <div class="cert-row cert-head" role="row">
           <span role="columnheader">#</span>
           <span role="columnheader">Site</span>
-          <span role="columnheader">Days left</span>
-          <span role="columnheader">Expires</span>
-          <span role="columnheader">Issuer</span>
+          <span role="columnheader">Cert days</span>
+          <span role="columnheader">Domain days</span>
+          <span role="columnheader">Namespace</span>
           <span role="columnheader">Status</span>
         </div>
         <div id="certRows"></div>
@@ -68,10 +90,21 @@
 
     <section class="card">
       <div class="card-head">
-        <h2>How this works</h2>
+        <h2>How this works: methodology and limitations</h2>
       </div>
-      <p class="cert-note">Once a day, a scheduled job opens a real TLS connection to each site on port 443 and reads the certificate it serves: expiry date, issuer and TLS version. The board is sorted by days left, soonest first. Green means more than 30 days, amber 8 to 30 days, red 7 days or less.</p>
-      <p class="cert-note">A low number is not automatically a problem. Large sites auto-renew short-lived certificates, often around 30 days before expiry, so their countdown resets. The interesting rows are the ones that keep falling into single digits, or banks and government sites still running long manual certificates. An expired certificate means every visitor gets a full-page browser warning, which is why expiry monitoring matters.</p>
+      <p class="cert-note">Once a day, a scheduled job opens a real TLS connection to each leaderboard site on port 443 and reads the certificate it serves, then looks up the registrable domain's registration expiry over RDAP, the public successor to WHOIS. The board is sorted by certificate days left, soonest first. Green means more than 30 days, amber 8 to 30 days, red 7 days or less.</p>
+      <p class="cert-note">Indian banks were required by RBI to move to the restricted .bank.in namespace, where only licensed banks can register through IDRBT. Legacy bank domains such as hdfcbank.com are public names: if one ever lapses through grace, redemption and pending delete (about 75 days after expiry, registrar dependent), anyone could register it and impersonate the bank. That estimated drop date is the takeover window.</p>
+      <p class="cert-note">The search above is passive. It reads public RDAP, DNS and Certificate Transparency records from your browser and never probes the target's servers. The Forgotten Subdomain Graveyard lists names seen in certificate logs whose DNS now dangles toward deleted third-party services or resolves nowhere. These are candidates to verify manually, not confirmed takeovers, and CertWatch publishes signals and timelines only, never claiming instructions.</p>
+      <p class="cert-note">A low certificate number is not automatically a problem. Large sites auto-renew short-lived certificates, often around 30 days before expiry, so their countdown resets. The interesting rows keep falling into single digits, or run long manual certificates. Domain dates can also jump when owners renew for several years at once.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>What happens when a certificate expires?</h2>
+      </div>
+      <p class="cert-note">Nobody can buy or take over the site just because its certificate expired. The domain still belongs to its owner, and a certificate authority will only issue a new certificate to someone who proves control of that domain. Expiry also does not expose the private key or decrypt past traffic.</p>
+      <p class="cert-note">The real damage is trust and availability. Every visitor gets a full-page browser warning, mobile apps and APIs that validate certificates simply break, and sites using HSTS cannot be bypassed at all. Users who learn to click through the warning can then be fooled by a real man-in-the-middle attack presenting any invalid certificate, and some sites fall back to plain HTTP, which removes encryption entirely. For a bank or government service, that is an outage plus a phishing gift.</p>
+      <p class="cert-note">That is different from the domain registration itself expiring. If the domain lapses and someone else registers it, they can legitimately get a valid certificate for it and impersonate the old owner, including receiving its email. Certificate expiry is an outage risk; domain expiry is a takeover risk.</p>
     </section>
 
     <footer class="tool-footer" data-tool-footer></footer>

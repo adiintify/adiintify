@@ -20,7 +20,7 @@
   Cache-Control: public, max-age=300, must-revalidate
 
 /certwatch/*
-  Content-Security-Policy: default-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://rdap.org https://rdap.verisign.com https://rdap.nixiregistry.in https://rdap.publicinterestregistry.org https://rdap.nic.tv https://rdap.nic.club https://cloudflare-dns.com https://api.certspotter.com; object-src 'none'; upgrade-insecure-requests
 
 /inspect/*
   Content-Security-Policy: default-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; upgrade-insecure-requests

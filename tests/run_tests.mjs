@@ -1234,7 +1234,19 @@ test("certwatch: data.json schema, categories and collector allowlist", () => {
       assert.ok(site.expires_at && site.issuer, `certwatch ${site.host} missing expiry/issuer`);
       assert.equal(typeof site.days_left, "number");
     }
+    assert.ok(site.domain, `certwatch ${site.host} missing registrable domain`);
+    assert.ok(["restricted", "public"].includes(site.namespace), `bad certwatch namespace ${site.namespace}`);
+    if (site.domain_expires_at) {
+      assert.equal(typeof site.domain_days_left, "number");
+      if (site.namespace === "public") {
+        assert.ok(site.estimated_drop_at, `certwatch ${site.host} public domain missing estimated drop`);
+      } else {
+        assert.equal(site.estimated_drop_at, null, `certwatch ${site.host} restricted domain must have no drop date`);
+      }
+    }
   }
+  assert.ok(data.sites.some((s) => s.host.endsWith(".bank.in")), "certwatch must track bank.in hosts");
+  assert.ok(data.sites.some((s) => s.namespace === "restricted"), "certwatch must label restricted namespaces");
   const collector = readRepoFile("scripts/update_certwatch.py");
   assert.match(collector, /SITES = \[/, "collector must use a fixed allowlist");
   assert.doesNotMatch(collector, /sys\.argv|input\(/, "collector must not accept user-supplied hosts");
@@ -1242,7 +1254,18 @@ test("certwatch: data.json schema, categories and collector allowlist", () => {
   assert.match(workflow, /schedule:/, "certwatch workflow must run on a schedule");
   assert.match(workflow, /contents: write/, "certwatch workflow needs contents write to commit data");
   const headers = readRepoFile("_headers");
-  assert.match(headers, /\/certwatch\/\*[\s\S]*?connect-src 'self'/, "certwatch CSP must allow same-origin data fetch only");
+  assert.match(headers, /\/certwatch\/\*[\s\S]*?connect-src 'self' https:\/\/rdap\.org/, "certwatch CSP must allow RDAP search");
+  assert.match(headers, /https:\/\/cloudflare-dns\.com/, "certwatch CSP must allow DNS-over-HTTPS");
+  assert.match(headers, /https:\/\/api\.certspotter\.com/, "certwatch CSP must allow Cert Spotter");
+  const page = readRepoFile("certwatch/index.html");
+  assert.match(page, /id="windowSearch"/, "certwatch must offer Takeover Window search");
+  assert.match(page, /Forgotten Subdomain Graveyard/, "certwatch must explain the Graveyard");
+  assert.match(page, /id="csvDownload"/, "certwatch must offer CSV download for researchers");
+  const script = readRepoFile("certwatch/script.mjs");
+  assert.match(script, /rdap\.org\/domain\//, "search must query RDAP");
+  assert.match(script, /cloudflare-dns\.com\/dns-query/, "search must query DNS-over-HTTPS");
+  assert.match(script, /api\.certspotter\.com/, "search must query Certificate Transparency");
+  assert.match(script, /searchParams\.set\("q"/, "search must be shareable via ?q=");
 });
 
 test("password_generator: .hidden overrides .options-panel display:flex", () => {
