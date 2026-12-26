@@ -858,6 +858,76 @@ test("webhook: invalid binId returns 404 on ingest and 400 on API", async () => 
   assert.equal(badApi.status, 400);
 });
 
+test("security: internal DO routes are not reachable via public ingest path", async () => {
+  const env = createMockWebhookEnv();
+  const createRes = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/webhook/create", { method: "POST" }), env);
+  assert.equal(createRes.status, 201);
+  const created = await createRes.json();
+
+  // Ingest one legitimate event on a subpath first
+  const okRes = await worker.fetch(
+    makeCfRequest(`${created.ingestUrl}/orders/123?src=test`, { method: "POST", body: "{}" }), env);
+  assert.equal(okRes.status, 200);
+
+  // Takeover attempts: every internal route via /wh/ must 404, even with a
+  // forged internal header, and must not change ownership.
+  for (const p of ["/__init", "/__events", "/__bin", "/__ratelimit", "/__ws", "/__ingest"]) {
+    const attack = await worker.fetch(
+      makeCfRequest(`${created.ingestUrl}${p}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-adiintify-internal": "1" },
+        body: JSON.stringify({ binId: created.binId, tokenHash: "0".repeat(64), expiresAt: Date.now() + 86400000 }),
+      }), env);
+    assert.equal(attack.status, 404, `expected 404 for ${p}`);
+  }
+
+  // Creating a bin through the ingest path must fail (rate-limit bypass)
+  const ghostInit = await worker.fetch(
+    makeCfRequest("https://adiintify.com/wh/22222222-2222-4222-8222-222222222222/__init", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ binId: "x", tokenHash: "0".repeat(64), expiresAt: Date.now() + 86400000 }),
+    }), env);
+  assert.equal(ghostInit.status, 404);
+
+  // Original owner still owns the bin and sees only the legitimate event
+  const listRes = await worker.fetch(
+    makeCfRequest(`https://adiintify.com/api/webhook/${created.binId}/events`, {
+      headers: { "X-Bin-Token": created.readToken },
+    }), env);
+  assert.equal(listRes.status, 200);
+  const listed = await listRes.json();
+  assert.equal(listed.events.length, 1);
+  assert.equal(listed.events[0].path, "/orders/123");
+  assert.equal(listed.events[0].query.src, "test");
+  assert.equal(listed.events[0].headers["x-adiintify-internal"], undefined);
+});
+
+test("security: oversized bodies are rejected with 413 (ingest, inspect, contact)", async () => {
+  const env = createMockWebhookEnv();
+  const createRes = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/webhook/create", { method: "POST" }), env);
+  const created = await createRes.json();
+  const big = "x".repeat(70000);
+
+  const ingestRes = await worker.fetch(
+    makeCfRequest(created.ingestUrl, { method: "POST", body: big }), env);
+  assert.equal(ingestRes.status, 413);
+
+  const inspectRes = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/inspect", { method: "POST", body: big }), env);
+  assert.equal(inspectRes.status, 413);
+
+  const contactRes = await worker.fetch(
+    makeCfRequest("https://adiintify.com/api/contact", {
+      method: "POST",
+      headers: { Origin: "https://adiintify.com", "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "y".repeat(20000) }),
+    }), env);
+  assert.equal(contactRes.status, 413);
+});
+
 // =========================================================
 // 4. Recruiter Conversion & UI Integrity Checks
 // =========================================================

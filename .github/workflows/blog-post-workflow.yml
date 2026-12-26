@@ -6,17 +6,17 @@ on:
     - cron: "0 6 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   update-readme-with-blog:
     name: Update README with latest Medium posts
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
-      # Tip: for strict supply-chain pinning, replace major tags with full commit SHAs (or manage via Dependabot/Renovate).
-      - uses: actions/checkout@v4
-      - uses: gautamkrishnar/blog-post-workflow@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: gautamkrishnar/blog-post-workflow@7d88c6958c21b0d0032567cd37f0eb93f1afce8b # v1
         with:
           max_post_count: "4"
           feed_list: "https://medium.com/feed/@spoofing"

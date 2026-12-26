@@ -1,5 +1,8 @@
 const MAX_BODY_BYTES = 16384;
 const MAX_CONTACT_BODY_BYTES = 16384;
+const MAX_INGEST_BODY_BYTES = 65536;
+const MAX_INSPECT_BODY_BYTES = 65536;
+const INTERNAL_HEADER = "x-adiintify-internal";
 const MAX_BIN_EVENTS = 50;
 const BIN_TTL_MS = 24 * 60 * 60 * 1000;
 const WEBHOOK_CREATE_LIMIT = 10;
@@ -19,6 +22,34 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 
 function sanitizeHeaderValue(value) {
   return String(value || "").replace(/[\r\n]+/g, " ").trim();
+}
+
+// Read a request body with a hard cap. Rejects early on Content-Length and
+// stops streaming as soon as the cap is exceeded, so oversized bodies are
+// never fully buffered in memory.
+async function readBodyCapped(request, capBytes) {
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > capBytes) {
+    return { bytes: null, tooLarge: true };
+  }
+  if (!request.body) return { bytes: new Uint8Array(0), tooLarge: false };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > capBytes) {
+      try { await reader.cancel(); } catch { /* ignore */ }
+      return { bytes: null, tooLarge: true };
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return { bytes, tooLarge: false };
 }
 
 function encodeMimeHeaderWord(text) {
@@ -75,7 +106,7 @@ async function checkRateLimit(env, bucket, ip, limit, windowMs) {
   const stub = env.WEBHOOK_BIN.get(env.WEBHOOK_BIN.idFromName(`__ratelimit__:${bucket}`));
   const res = await stub.fetch("https://internal/__ratelimit", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", [INTERNAL_HEADER]: "1" },
     body: JSON.stringify({ key: ipHash, limit, windowMs }),
   });
   return res.json();
@@ -359,6 +390,12 @@ export class WebhookBin {
     const url = new URL(request.url);
     const internalPath = url.pathname;
 
+    // Internal routes are reachable only from the Worker router, which sets
+    // INTERNAL_HEADER and strips any client-supplied copy. Anything else is 404.
+    if (internalPath.startsWith("/__") && request.headers.get(INTERNAL_HEADER) !== "1") {
+      return jsonResponse({ error: "Not Found" }, 404, { "X-Robots-Tag": "noindex, nofollow" });
+    }
+
     // 0. Internal sliding-window rate limiter (used by /api/webhook/create and /api/contact)
     if (internalPath === "/__ratelimit" && request.method === "POST") {
       const { key, limit, windowMs } = await request.json();
@@ -399,6 +436,9 @@ export class WebhookBin {
 
     // 1. Initialize a new bin (called only by Worker POST /api/webhook/create)
     if (internalPath === "/__init" && request.method === "POST") {
+      if (this.getMeta("token_hash")) {
+        return jsonResponse({ error: "Bin already initialized." }, 409);
+      }
       const { binId, tokenHash, expiresAt } = await request.json();
       this.setMeta("bin_id", binId);
       this.setMeta("token_hash", tokenHash);
@@ -463,7 +503,10 @@ export class WebhookBin {
       return new Response(null, { status: 101, webSocket: client });
     }
 
-    // 7. Public ingest (/wh/<binId>[/*])
+    // 7. Public ingest (router forwards to fixed /__ingest; original subpath in __subpath)
+    if (internalPath !== "/__ingest") {
+      return jsonResponse({ error: "Not Found" }, 404, { "X-Robots-Tag": "noindex, nofollow" });
+    }
     const corsHeaders = {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS",
@@ -487,6 +530,7 @@ export class WebhookBin {
     const internalEdgeRaw = request.headers.get("x-internal-edge");
     const { headers } = collectHeaders(request, false);
     delete headers["x-internal-edge"];
+    delete headers[INTERNAL_HEADER];
     let edgeInfo = getEdgeInfo(request);
     if (internalEdgeRaw) {
       try {
@@ -502,7 +546,11 @@ export class WebhookBin {
 
     if (request.method !== "GET" && request.method !== "HEAD") {
       try {
-        const rawBytes = new Uint8Array(await request.arrayBuffer());
+        const capped = await readBodyCapped(request, MAX_INGEST_BODY_BYTES);
+        if (capped.tooLarge) {
+          return jsonResponse({ error: "Request body is too large." }, 413, corsHeaders);
+        }
+        const rawBytes = capped.bytes;
         bodyBytes = rawBytes.byteLength;
         if (bodyBytes > MAX_BODY_BYTES) {
           body = new TextDecoder("utf-8", { fatal: false }).decode(rawBytes.slice(0, MAX_BODY_BYTES));
@@ -611,12 +659,13 @@ export default {
 
       let rawBytes;
       try {
-        rawBytes = new Uint8Array(await request.arrayBuffer());
+        const capped = await readBodyCapped(request, MAX_CONTACT_BODY_BYTES);
+        if (capped.tooLarge) {
+          return jsonResponse({ error: "Request body is too large." }, 413);
+        }
+        rawBytes = capped.bytes;
       } catch {
         return jsonResponse({ error: "Could not read request body." }, 400);
-      }
-      if (rawBytes.byteLength > MAX_CONTACT_BODY_BYTES) {
-        return jsonResponse({ error: "Request body is too large." }, 413);
       }
 
       let body;
@@ -727,7 +776,7 @@ export default {
       const stub = env.WEBHOOK_BIN.get(env.WEBHOOK_BIN.idFromName(binId));
       await stub.fetch("https://internal/__init", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", [INTERNAL_HEADER]: "1" },
         body: JSON.stringify({ binId, tokenHash, expiresAt }),
       });
 
@@ -756,6 +805,8 @@ export default {
       }
       const stub = env.WEBHOOK_BIN.get(env.WEBHOOK_BIN.idFromName(binId));
       const headers = new Headers(request.headers);
+      headers.delete(INTERNAL_HEADER);
+      headers.set(INTERNAL_HEADER, "1");
 
       if (action === "events") {
         return stub.fetch(new Request("https://internal/__events", { method: request.method, headers }));
@@ -785,16 +836,38 @@ export default {
       if (!env.WEBHOOK_BIN) {
         return jsonResponse({ error: "Webhook storage binding unavailable." }, 503);
       }
+      // Internal DO routes must never be reachable through the public ingest
+      // path. Reject before touching the Durable Object.
+      if (subPath === "/__" || subPath.startsWith("/__")) {
+        return jsonResponse({ error: "Webhook bin not found" }, 404, {
+          "X-Robots-Tag": "noindex, nofollow",
+        });
+      }
       const stub = env.WEBHOOK_BIN.get(env.WEBHOOK_BIN.idFromName(binId));
-      const forwardUrl = new URL(`https://internal${subPath}${url.search}`);
+      // Forward to a FIXED internal path; the original subpath travels only
+      // as data in __subpath, never as the routed pathname.
+      const forwardUrl = new URL("https://internal/__ingest");
+      for (const [k, v] of url.searchParams.entries()) {
+        if (k !== "__subpath") forwardUrl.searchParams.append(k, v);
+      }
       forwardUrl.searchParams.set("__subpath", subPath);
 
-      const bodyData =
-        request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS"
-          ? undefined
-          : await request.arrayBuffer();
+      let bodyData;
+      if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "OPTIONS") {
+        const capped = await readBodyCapped(request, MAX_INGEST_BODY_BYTES);
+        if (capped.tooLarge) {
+          return jsonResponse({ error: "Request body is too large." }, 413, {
+            "Access-Control-Allow-Origin": "*",
+            "X-Robots-Tag": "noindex, nofollow",
+          });
+        }
+        bodyData = capped.bytes;
+      }
 
       const forwardHeaders = new Headers(request.headers);
+      forwardHeaders.delete(INTERNAL_HEADER);
+      forwardHeaders.delete("x-internal-edge");
+      forwardHeaders.set(INTERNAL_HEADER, "1");
       forwardHeaders.set("x-internal-edge", JSON.stringify(getEdgeInfo(request)));
 
       const forwardReq = new Request(forwardUrl.toString(), {
@@ -871,7 +944,11 @@ export default {
       let bodyTruncated = false;
       if (request.method !== "GET" && request.method !== "HEAD") {
         try {
-          const text = await request.text();
+          const capped = await readBodyCapped(request, MAX_INSPECT_BODY_BYTES);
+          if (capped.tooLarge) {
+            return jsonResponse({ error: "Request body is too large." }, 413);
+          }
+          const text = new TextDecoder("utf-8", { fatal: false }).decode(capped.bytes);
           if (text.length > MAX_BODY_BYTES) {
             body = text.slice(0, MAX_BODY_BYTES);
             bodyTruncated = true;
